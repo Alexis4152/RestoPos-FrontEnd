@@ -3,6 +3,7 @@ import { getProductSuggestions } from '../../api/products'
 import { useEscapeKey } from '../../hooks/useEscapeKey'
 import { GruposModificadoresAbiertos, cambiarSel, elegidasDe, resumenElegidas } from '../../components/GruposModificadores'
 import { conAjustes, useExtrasEditables } from '../../utils/extrasEditables'
+import { PrecioPlatillo, precioDe, guardarPrecioPlatillo, usePreciosPlatillo } from '../../utils/precioPlatillo'
 import { BotonLocal } from '../../utils/consumoLocal'
 
 import ModalCloseButton from '../../components/ModalCloseButton'
@@ -27,6 +28,7 @@ export function gruposActivos(p) {
  */
 export default function OpcionesSheet({ producto, anterior, consumo, onAgregar, onCerrar }) {
   useExtrasEditables()
+  usePreciosPlatillo()
   const grupos = conAjustes(gruposActivos(producto))
   const [sel, setSel] = useState(() => Object.fromEntries(grupos.map((g) => [g.id, []])))
   const [sugeridas, setSugeridas] = useState({})
@@ -69,14 +71,14 @@ export default function OpcionesSheet({ producto, anterior, consumo, onAgregar, 
 
   const ids = Object.values(sel).flat()
   const elegidas = elegidasDe(grupos, sel)
-  const unitario = Number(producto.price) + elegidas.reduce((s, o) => s + Number(o.precioExtra), 0)
+  const unitario = precioDe(producto) + elegidas.reduce((s, o) => s + Number(o.precioExtra), 0)
     + (aplicaLocal && local ? consumo.monto : 0)
   const faltan = grupos.filter((g) => g.obligatorio && (sel[g.id] ?? []).length === 0)
   const nota = [...notas, notaLibre.trim()].filter(Boolean).join(', ')
 
   function agregar(datos) {
     onAgregar({
-      productoId: producto.id, nombre: producto.name, precio: datos.unitario, cantidad: datos.cantidad,
+      productoId: producto.id, nombre: producto.name, precio: datos.unitario, precioBase: datos.precioBase ?? precioDe(producto), cantidad: datos.cantidad,
       opcionIds: datos.ids, resumen: datos.resumen, nota: datos.nota,
       consumoLocal: aplicaLocal && !!datos.consumoLocal, aplicaLocal,
     })
@@ -91,7 +93,8 @@ export default function OpcionesSheet({ producto, anterior, consumo, onAgregar, 
         <span aria-hidden="true" className="block mx-auto w-11 h-1.5 rounded-full bg-[#D9D5CC] sm:hidden" />
         <div className="flex items-baseline justify-between gap-3 pr-10">
           <h2 id="opciones-titulo" className="text-xl font-extrabold">{producto.name}</h2>
-          <span className="text-base font-extrabold">{fmt(producto.price)}</span>
+          <PrecioPlatillo precio={precioDe(producto)} nombre={producto.name} className="text-base font-extrabold"
+            onGuardar={(n) => guardarPrecioPlatillo(producto.id, n)} />
         </div>
         {Object.keys(sugeridas).length > 0 && (
           <p className="-mt-2 text-sm text-gray-600">Ya viene con lo que más se pide. Si así va, solo toca Agregar.</p>

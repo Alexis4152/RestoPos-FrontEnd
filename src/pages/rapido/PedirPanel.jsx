@@ -11,6 +11,7 @@ import { resolveMediaUrl } from '../../utils/media'
 import { leerPorEnviar, guardarPorEnviar } from '../../utils/porEnviar'
 import OpcionesSheet, { gruposActivos } from './OpcionesSheet'
 import { BotonLocal, alternarLocal, useConsumoLocal } from '../../utils/consumoLocal'
+import { PrecioPlatillo, precioDe, guardarPrecioPlatillo, conPrecioNuevo, usePreciosPlatillo, useAlCambiarPrecio, usePuedeCambiarPrecio } from '../../utils/precioPlatillo'
 
 const fmt = (n) => new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(n ?? 0)
 
@@ -46,6 +47,17 @@ export default function PedirPanel({ order, mesasUnidas = [], onCambio, onEnviad
   const [paraQuien, setParaQuien] = useState(null) // comensalId o null = para la mesa
   const [comanda, setComanda] = useState(() => leerBorrador(id))
   const [anteriores, setAnteriores] = useState({}) // productoId -> última selección de opciones
+  usePreciosPlatillo() // precios de platillos cambiados al vender (supervisor)
+  const puedePrecio = usePuedeCambiarPrecio()
+  // Lo "por enviar" (y "igual que el anterior") de un platillo toma su precio nuevo al cambiarlo.
+  useAlCambiarPrecio((productoId, precio) => {
+    setComanda((c) => conPrecioNuevo(c, productoId, precio))
+    setAnteriores((a) => {
+      const x = a[productoId]
+      if (!x || x.precioBase == null) return a
+      return { ...a, [productoId]: { ...x, unitario: Math.round((x.unitario - x.precioBase + precio) * 100) / 100, precioBase: precio } }
+    })
+  })
   const [opciones, setOpciones] = useState(null) // producto en OpcionesSheet
   const [verComanda, setVerComanda] = useState(false)
   const [enviando, setEnviando] = useState(false)
@@ -113,7 +125,7 @@ export default function PedirPanel({ order, mesasUnidas = [], onCambio, onEnviad
       return [...c, l]
     })
     if (linea.opcionIds?.length || linea.nota) {
-      setAnteriores((a) => ({ ...a, [linea.productoId]: { unitario: linea.precio, ids: linea.opcionIds, resumen: linea.resumen, nota: linea.nota,
+      setAnteriores((a) => ({ ...a, [linea.productoId]: { unitario: linea.precio, precioBase: linea.precioBase, ids: linea.opcionIds, resumen: linea.resumen, nota: linea.nota,
         consumoLocal: linea.consumoLocal } }))
     }
   }
@@ -121,7 +133,7 @@ export default function PedirPanel({ order, mesasUnidas = [], onCambio, onEnviad
   function tocarProducto(p) {
     if (gruposActivos(p).length > 0) { setOpciones(p); return }
     const local = consumo.porDefecto(p)
-    agregarLinea({ productoId: p.id, nombre: p.name, precio: Number(p.price) + (local ? consumo.monto : 0), cantidad: 1, opcionIds: [],
+    agregarLinea({ productoId: p.id, nombre: p.name, precio: precioDe(p) + (local ? consumo.monto : 0), precioBase: precioDe(p), cantidad: 1, opcionIds: [],
       resumen: '', nota: '', consumoLocal: local, aplicaLocal: consumo.aplica(p) })
   }
 
@@ -179,6 +191,13 @@ export default function PedirPanel({ order, mesasUnidas = [], onCambio, onEnviad
             <div className="flex-1 min-w-0">
               <p className="text-sm font-bold leading-snug">{l.nombre}</p>
               <p className="text-xs text-gray-600 truncate">{[nombreComensal(l.comensalId), l.resumen, l.nota].filter(Boolean).join(' · ')}</p>
+              {puedePrecio && l.precioBase != null && (
+                <div className="mt-1 flex items-center gap-1.5 text-xs text-gray-600">
+                  Precio:
+                  <PrecioPlatillo precio={l.precioBase} nombre={l.nombre} className="text-xs font-bold text-gray-800"
+                    onGuardar={(n) => guardarPrecioPlatillo(l.productoId, n)} />
+                </div>
+              )}
               {l.aplicaLocal && consumo.activo && (
                 <div className="mt-1">
                   <BotonLocal on={!!l.consumoLocal} monto={consumo.monto}
@@ -317,7 +336,7 @@ export default function PedirPanel({ order, mesasUnidas = [], onCambio, onEnviad
                     </span>
                     <span className="p-2.5 flex flex-col gap-0.5">
                       <span className="text-[14px] font-extrabold leading-tight line-clamp-2">{p.name}</span>
-                      <span className="text-[13px] font-bold text-gray-600">{fmt(p.price)}{conOpciones ? ' · opciones' : ''}</span>
+                      <span className="text-[13px] font-bold text-gray-600">{fmt(precioDe(p))}{conOpciones ? ' · opciones' : ''}</span>
                       {etiqueta}
                     </span>
                     {contador}
@@ -331,7 +350,7 @@ export default function PedirPanel({ order, mesasUnidas = [], onCambio, onEnviad
                 <button type="button" onClick={() => tocarProducto(p)} disabled={p.sinInventario}
                   className={`relative w-full h-full min-h-[84px] text-left p-3 pb-10 rounded-2xl bg-white flex flex-col justify-between gap-1 disabled:opacity-60 disabled:cursor-not-allowed ${n ? 'border-2 border-purple-600' : 'border border-[#E4E1DA] hover:border-purple-300'}`}>
                   <span className="text-[15px] font-extrabold leading-tight pr-7">{p.name}</span>
-                  <span className="text-[13px] font-bold text-gray-600">{fmt(p.price)}{conOpciones ? ' · opciones' : ''}</span>
+                  <span className="text-[13px] font-bold text-gray-600">{fmt(precioDe(p))}{conOpciones ? ' · opciones' : ''}</span>
                   {etiqueta}
                   {contador}
                 </button>

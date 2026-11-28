@@ -29,6 +29,7 @@ import { etiquetaTipoPedido } from '../utils/tipoPedido'
 import AgotadosModal from '../components/AgotadosModal'
 import GruposModificadores, { cambiarSel, elegidasDe, resumenElegidas, selDesdeModificadores, textoMods } from '../components/GruposModificadores'
 import { conAjustes, useExtrasEditables } from '../utils/extrasEditables'
+import { PrecioPlatillo, precioDe, guardarPrecioPlatillo, conPrecioNuevo, usePreciosPlatillo, useAlCambiarPrecio, usePuedeCambiarPrecio } from '../utils/precioPlatillo'
 import { BotonLocal, alternarLocal, useConsumoLocal } from '../utils/consumoLocal'
 import { useModoToma, admiteModoRapido } from '../utils/modoToma'
 import { useVolver } from '../utils/navegacion'
@@ -75,6 +76,10 @@ export default function OrderDetail() {
   const volver = useVolver()
   const { notify, confirmDialog } = useNotify()
   useExtrasEditables() // precios de extras cambiados al vender
+  usePreciosPlatillo() // precios de platillos cambiados al vender (supervisor)
+  const puedePrecio = usePuedeCambiarPrecio()
+  // Lo "por enviar" de un platillo toma su precio nuevo en cuanto el supervisor lo cambia.
+  useAlCambiarPrecio((productoId, precio) => setPorEnviar((c) => conPrecioNuevo(c, productoId, precio)))
 
   const [order, setOrder] = useState(null)
   const consumo = useConsumoLocal(order) // consumo local: +$ por pieza en platillos marcados
@@ -127,6 +132,7 @@ export default function OrderDetail() {
   // modificadores. `editGrupos` se carga del producto al abrir; `editModsTouched` evita
   // mandar modificadores si el mesero no los tocó (así no se re-validan sin necesidad).
   const [editItem, setEditItem] = useState(null)
+  const [editPrecio, setEditPrecio] = useState(null) // precio nuevo del platillo (supervisor); null = sin cambio
   const [editCantidad, setEditCantidad] = useState(1)
   const [editComensalId, setEditComensalId] = useState('')
   const [editNota, setEditNota] = useState('')
@@ -410,7 +416,7 @@ export default function OrderDetail() {
       const i = c.findIndex((x) => esLineaSimple(x, p.id))
       if (i >= 0) return c.map((x, j) => (j === i ? { ...x, cantidad: x.cantidad + 1 } : x))
       const local = consumo.porDefecto(p)
-      return [...c, { productoId: p.id, nombre: p.name, precio: Number(p.price ?? 0) + (local ? consumo.monto : 0), cantidad: 1,
+      return [...c, { productoId: p.id, nombre: p.name, precio: precioDe(p) + (local ? consumo.monto : 0), precioBase: precioDe(p), cantidad: 1,
         comensalId: comensalElegido(), observaciones: '', opcionIds: [], resumen: '',
         consumoLocal: local, aplicaLocal: consumo.aplica(p) }]
     })
@@ -461,7 +467,7 @@ export default function OrderDetail() {
   const modOpcionIds = Object.values(modSelections).flat()
   const modElegidas = elegidasDe(modGrupos, modSelections)
   const modExtrasTotal = modElegidas.reduce((sum, o) => sum + Number(o.precioExtra), 0)
-  const modTotal = modPicker ? Number(modPicker.price) + modExtrasTotal + (modLocal && consumo.aplica(modPicker) ? consumo.monto : 0) : 0
+  const modTotal = modPicker ? precioDe(modPicker) + modExtrasTotal + (modLocal && consumo.aplica(modPicker) ? consumo.monto : 0) : 0
   const modFaltaObligatorio = modGrupos.some((g) => g.obligatorio && (modSelections[g.id]?.length ?? 0) === 0)
 
   /** Suma una línea a "Por enviar a cocina" (la junta con una igual: mismo producto, persona, opciones y nota). */
@@ -477,7 +483,7 @@ export default function OrderDetail() {
   function handleConfirmModPicker() {
     if (modFaltaObligatorio) return
     agregarPorEnviar({
-      productoId: modPicker.id, nombre: modPicker.name, precio: modTotal, cantidad: modCantidad,
+      productoId: modPicker.id, nombre: modPicker.name, precio: modTotal, precioBase: precioDe(modPicker), cantidad: modCantidad,
       comensalId: pickerComensalId ? Number(pickerComensalId) : null,
       observaciones: modNota.trim(), opcionIds: modOpcionIds,
       consumoLocal: modLocal && consumo.aplica(modPicker), aplicaLocal: consumo.aplica(modPicker),
@@ -531,6 +537,7 @@ export default function OrderDetail() {
 
   async function openEditItem(item) {
     setEditItem(item)
+    setEditPrecio(null)
     setEditCantidad(Number(item.cantidad))
     setEditComensalId(item.comensal?.id ? String(item.comensal.id) : '')
     setEditNota(item.observaciones ?? '')
@@ -561,8 +568,10 @@ export default function OrderDetail() {
   // Consumo local de la línea en edición: lo que ya cobra, o el monto de la tienda si se lo ponen.
   const editLocalMonto = editItem ? (Number(editItem.consumoLocal ?? 0) > 0 ? Number(editItem.consumoLocal) : consumo.monto) : 0
   const editPuedeLocal = !!editItem && !editItem.cargoExtra && (consumo.activo || Number(editItem.consumoLocal ?? 0) > 0)
+  // Precio del platillo en esta línea: el que cambió el supervisor, o el que ya tenía.
+  const editPrecioLinea = editItem ? (editPrecio ?? Number(editItem.precioUnitario)) : 0
   const editTotal = editItem
-    ? (Number(editItem.precioUnitario) + editExtras + (editLocal ? editLocalMonto : 0)) * editCantidad - Number(editItem.descuento || 0)
+    ? (editPrecioLinea + editExtras + (editLocal ? editLocalMonto : 0)) * editCantidad - Number(editItem.descuento || 0)
     : 0
 
   async function handleSaveEditItem() {
@@ -576,6 +585,7 @@ export default function OrderDetail() {
         motivo: editMotivo.trim() || null,
         ...(editModsTouched ? { modificadorOpcionIds: editOpcionIds } : {}),
         ...(editLocal !== (Number(editItem.consumoLocal ?? 0) > 0) ? { consumoLocal: editLocal } : {}),
+        ...(editPrecio != null ? { precioUnitario: editPrecio } : {}),
       })
       setEditItem(null)
       load()
@@ -1061,6 +1071,13 @@ export default function OrderDetail() {
                     <p className="text-xs text-gray-600 truncate">
                       {[c ? `Comensal ${c.numero}${c.nombre ? ` (${c.nombre})` : ''}` : conPersonas ? 'Compartido' : null, l.resumen, l.observaciones].filter(Boolean).join(' · ')}
                     </p>
+                    {puedePrecio && l.precioBase != null && (
+                      <div className="mt-1 flex items-center gap-1.5 text-xs text-gray-600">
+                        Precio del platillo:
+                        <PrecioPlatillo precio={l.precioBase} nombre={l.nombre} className="text-xs font-bold text-gray-800"
+                          onGuardar={(n) => guardarPrecioPlatillo(l.productoId, n)} />
+                      </div>
+                    )}
                     {l.aplicaLocal && consumo.activo && (
                       <div className="mt-1">
                         <BotonLocal on={!!l.consumoLocal} monto={consumo.monto}
@@ -1619,7 +1636,7 @@ export default function OrderDetail() {
                       </div>
                       <div className="flex items-center justify-between gap-1">
                         <div className="min-w-0 flex items-baseline gap-1">
-                          <span className="text-sm font-bold text-purple-700 shrink-0">{fmt(p.price)}</span>
+                          <span className="text-sm font-bold text-purple-700 shrink-0">{fmt(precioDe(p))}</span>
                         </div>
                         <div className="flex items-center gap-1 shrink-0" onClick={(e) => e.stopPropagation()}>
                           {p.sinInventario ? (
@@ -1767,6 +1784,15 @@ export default function OrderDetail() {
                 </div>
               )}
 
+              {puedePrecio && editItem.producto?.id && (
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-xs font-medium text-gray-600">Precio del platillo</span>
+                  <PrecioPlatillo precio={editPrecioLinea} nombre={editItem.productoNombre} className="text-sm font-semibold text-gray-800"
+                    disabled={editFacturada > 0}
+                    titulo={editFacturada > 0 ? 'Ya se incluyó en una cuenta: no se puede cambiar el precio' : undefined}
+                    onGuardar={async (n) => { await guardarPrecioPlatillo(editItem.producto.id, n); setEditPrecio(n) }} />
+                </div>
+              )}
               <div>
                 <label className="text-xs font-medium text-gray-600">Notas para cocina</label>
                 <input className="input mt-1" placeholder="Ej. sin cebolla..." value={editNota} disabled={editEntregado}
@@ -1779,7 +1805,7 @@ export default function OrderDetail() {
                 <p className="text-xs font-semibold text-green-700 uppercase tracking-wide">Subtotal</p>
                 <p className="text-2xl font-bold text-green-700 mt-0.5">{fmt(editTotal)}</p>
                 <p className="text-xs text-green-800 mt-0.5">
-                  ({fmt(editItem.precioUnitario)}{editExtras > 0 ? ` + ${fmt(editExtras)} extras` : ''}) × {editCantidad}
+                  ({fmt(editPrecioLinea)}{editExtras > 0 ? ` + ${fmt(editExtras)} extras` : ''}) × {editCantidad}
                   {Number(editItem.descuento || 0) > 0 ? ` − ${fmt(editItem.descuento)} desc.` : ''}
                 </p>
               </div>
@@ -1803,7 +1829,11 @@ export default function OrderDetail() {
             <div className="p-5 pr-14 border-b border-gray-100">
               <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide">Personalizar</p>
               <h3 className="text-lg font-bold text-gray-900 mt-0.5">{modPicker.name}</h3>
-              <p className="text-sm text-gray-500 mt-1">Precio base: {fmt(modPicker.price)}</p>
+              <p className="text-sm text-gray-500 mt-1 flex flex-wrap items-center gap-1.5">
+                Precio base:
+                <PrecioPlatillo precio={precioDe(modPicker)} nombre={modPicker.name} className="text-sm font-semibold text-gray-700"
+                  onGuardar={(n) => guardarPrecioPlatillo(modPicker.id, n)} />
+              </p>
             </div>
 
             <div className="p-5 space-y-3">
@@ -1824,7 +1854,7 @@ export default function OrderDetail() {
                 <p className="text-2xl font-bold text-green-700 mt-0.5">{fmt(modTotal * modCantidad)}</p>
                 {(modExtrasTotal > 0 || modCantidad > 1) && (
                   <p className="text-xs text-green-800 mt-0.5">
-                    {modExtrasTotal > 0 ? `(${fmt(modPicker.price)} + ${fmt(modExtrasTotal)} extras)` : fmt(modPicker.price)} × {modCantidad}
+                    {modExtrasTotal > 0 ? `(${fmt(precioDe(modPicker))} + ${fmt(modExtrasTotal)} extras)` : fmt(precioDe(modPicker))} × {modCantidad}
                   </p>
                 )}
               </div>
