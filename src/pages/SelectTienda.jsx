@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { useNotify } from '../context/NotifyContext'
+import EliminarTiendaModal from '../components/EliminarTiendaModal'
+import { activateTienda } from '../api/tiendas'
 import { getTiendas, createTienda, updateTienda, deactivateTienda, getTiendasResumen, getTiendaPlan, uploadTiendaLogo, removeTiendaLogo } from '../api/tiendas'
 import { getUsers } from '../api/users'
 import defaultLogo from '../assets/logo.png'
@@ -204,9 +206,23 @@ export default function SelectTienda() {
     }
   }
 
+  const [eliminando, setEliminando] = useState(null) // tienda a eliminar definitivamente
+
+  async function handleActivate(e, tienda) {
+    e.stopPropagation()
+    if (!(await confirmDialog(`¿Activar la tienda "${tienda.name}"? Sus usuarios vuelven a poder entrar.`, { confirmText: 'Activar', danger: false }))) return
+    try {
+      await activateTienda(tienda.id)
+      notify('Tienda activada', 'success')
+      load()
+    } catch (err) {
+      notify(err.response?.data?.message ?? 'Error al activar')
+    }
+  }
+
   async function handleDeactivate(e, tienda) {
     e.stopPropagation()
-    if (!(await confirmDialog(`¿Desactivar la tienda "${tienda.name}"?`, { confirmText: 'Desactivar' }))) return
+    if (!(await confirmDialog(`¿Desactivar la tienda "${tienda.name}"? Sus usuarios ya no podrán entrar (verán "Sin acceso, comuníquese con el administrador").`, { confirmText: 'Desactivar' }))) return
     try {
       await deactivateTienda(tienda.id)
       notify('Tienda desactivada', 'success')
@@ -339,6 +355,17 @@ export default function SelectTienda() {
                         <Icon name="borrar" className="w-4 h-4" /> Desactivar
                       </button>
                     )}
+                    {!t.isActive && isSuperAdmin && (
+                      <>
+                        <button type="button" className="min-h-[36px] px-3 rounded-lg text-[13px] font-semibold text-[#22603C] hover:bg-[#E7F3EC] inline-flex items-center gap-1.5" onClick={(e) => handleActivate(e, t)}>
+                          <Icon name="checkCirculo" className="w-4 h-4" /> Activar
+                        </button>
+                        <button type="button" className="min-h-[36px] px-3 rounded-lg text-[13px] font-semibold text-red-700 hover:bg-red-50 inline-flex items-center gap-1.5"
+                          onClick={(e) => { e.stopPropagation(); setEliminando(t) }}>
+                          <Icon name="basura" className="w-4 h-4" /> Eliminar definitivamente
+                        </button>
+                      </>
+                    )}
                   </div>
                 </article>
               )
@@ -407,6 +434,7 @@ export default function SelectTienda() {
           </div>
         </div>
       )}
+      {eliminando && <EliminarTiendaModal tienda={eliminando} onClose={() => setEliminando(null)} onEliminada={() => { setEliminando(null); load() }} />}
     </div>
   )
 }

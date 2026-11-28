@@ -82,3 +82,9 @@ export const splitOrderTable = (orderId, mesaId) => api.post(`/orders/${orderId}
 
 /** Avisos informativos para la campana: { reportes: [...], entregados: [...] }. */
 export const getOrderNotices = () => api.get('/orders/avisos')
+
+/** Meseros activos de la tienda (para asignarles una orden que abre alguien más). */
+export const getMeseros = () => api.get('/orders/meseros')
+
+/** Clientes que coinciden por nombre o teléfono (para autocompletar un pedido nuevo). */
+export const getClientesSugeridos = (q) => api.get('/orders/clientes-sugeridos', { params: { q } })

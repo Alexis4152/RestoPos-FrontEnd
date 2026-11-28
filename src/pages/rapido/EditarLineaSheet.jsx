@@ -6,6 +6,8 @@ import { useEscapeKey } from '../../hooks/useEscapeKey'
 import { gruposActivos } from './OpcionesSheet'
 import { GruposModificadoresAbiertos, cambiarSel, selDesdeModificadores } from '../../components/GruposModificadores'
 import { conAjustes, useExtrasEditables } from '../../utils/extrasEditables'
+import { BotonLocal, useConsumoLocal } from '../../utils/consumoLocal'
+import { PrecioPlatillo, guardarPrecioPlatillo, usePuedeCambiarPrecio } from '../../utils/precioPlatillo'
 
 import ModalCloseButton from '../../components/ModalCloseButton'
 const fmt = (n) => new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(n ?? 0)
@@ -31,7 +33,15 @@ export default function EditarLineaSheet({ ordenId, item, comensales, onCerrar, 
   const [persona, setPersona] = useState(item.comensal?.id ?? null)
   const [nota, setNota] = useState(item.observaciones ?? '')
   useExtrasEditables()
+  const consumo = useConsumoLocal(null)
+  const teniaLocal = Number(item.consumoLocal ?? 0) > 0
+  const [local, setLocal] = useState(teniaLocal)
+  const puedeLocal = consumo.aplica(item.producto) || teniaLocal
+  const montoLocal = teniaLocal ? Number(item.consumoLocal) : consumo.monto
   const [busy, setBusy] = useState(false)
+  // Supervisor: precio nuevo del platillo en esta línea (también se guarda en el catálogo).
+  const puedePrecio = usePuedeCambiarPrecio() && !!item.producto?.id
+  const [precio, setPrecio] = useState(null)
   useEscapeKey(onCerrar)
 
   useEffect(() => {
@@ -62,6 +72,8 @@ export default function EditarLineaSheet({ ordenId, item, comensales, onCerrar, 
         cantidad,
         observaciones: entregado ? item.observaciones : (nota.trim() || null),
         modificadorOpcionIds: modsTocados ? Object.values(sel).flat() : undefined,
+        consumoLocal: local !== teniaLocal ? local : undefined,
+        precioUnitario: precio ?? undefined,
         motivo: 'Cambio desde modo rápido',
       })
       notify('Cambio guardado', 'success')
@@ -88,6 +100,7 @@ export default function EditarLineaSheet({ ordenId, item, comensales, onCerrar, 
       await addOrderItem(ordenId, {
         productoId: item.producto.id, comensalId: item.comensal?.id ?? null, cantidad: 1,
         observaciones: item.observaciones || undefined, modificadorOpcionIds: ids.length ? ids : undefined,
+        consumoLocal: local,
       })
       notify('Otra pieza enviada a cocina', 'success')
       onGuardado()
@@ -124,6 +137,16 @@ export default function EditarLineaSheet({ ordenId, item, comensales, onCerrar, 
         </div>
 
         <GruposModificadoresAbiertos grupos={conAjustes(grupos)} sel={sel} onToggle={tocar} disabled={!puedeOpciones} editable />
+        {puedeLocal && <BotonLocal on={local} monto={montoLocal} grande disabled={facturada > 0} onClick={() => setLocal((v) => !v)} />}
+        {puedePrecio && (
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-sm font-extrabold">Precio del platillo</span>
+            <PrecioPlatillo precio={precio ?? Number(item.precioUnitario)} nombre={item.productoNombre} className="text-sm font-bold"
+              disabled={facturada > 0} titulo={facturada > 0 ? 'Ya se incluyó en una cuenta: no se puede cambiar el precio' : undefined}
+              onGuardar={async (n) => { await guardarPrecioPlatillo(item.producto.id, n); setPrecio(n) }} />
+            {precio != null && <span className="text-xs text-gray-600">Se aplica al guardar los cambios</span>}
+          </div>
+        )}
 
         {!entregado && (
           <div>

@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import { addOrderItem, addDiner } from '../../api/ordenes'
 import { getCategories } from '../../api/categories'
-import { searchProducts, getTopSellingProducts } from '../../api/products'
+import { searchProducts, getTopSellingProducts, getFavoriteProducts } from '../../api/products'
+import EstrellaFavorito from '../../components/EstrellaFavorito'
 import { useNotify } from '../../context/NotifyContext'
 import { useAuth } from '../../context/AuthContext'
 import { crearComanda } from '../../api/comandas'
@@ -9,6 +10,8 @@ import Icon from '../../components/Icon'
 import { resolveMediaUrl } from '../../utils/media'
 import { leerPorEnviar, guardarPorEnviar } from '../../utils/porEnviar'
 import OpcionesSheet, { gruposActivos } from './OpcionesSheet'
+import { BotonLocal, alternarLocal, useConsumoLocal } from '../../utils/consumoLocal'
+import { PrecioPlatillo, precioDe, guardarPrecioPlatillo, conPrecioNuevo, usePreciosPlatillo, useAlCambiarPrecio, usePuedeCambiarPrecio } from '../../utils/precioPlatillo'
 
 const fmt = (n) => new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(n ?? 0)
 
@@ -17,7 +20,8 @@ const fmt = (n) => new Intl.NumberFormat('es-MX', { style: 'currency', currency:
 // de Mis mesas y la pantalla completa: pasar de uno a otro no pierde lo armado.
 const leerBorrador = (id) => leerPorEnviar(id)
 const guardarBorrador = (id, lineas) => guardarPorEnviar(id, lineas, 'nota')
-const claveLinea = (l) => [l.productoId, l.comensalId ?? '', [...(l.opcionIds ?? [])].sort().join('.'), l.nota ?? ''].join('|')
+const claveLinea = (l) => [l.productoId, l.comensalId ?? '', [...(l.opcionIds ?? [])].sort().join('.'), l.nota ?? '',
+  l.consumoLocal ? 'L' : ''].join('|')
 
 /**
  * Modo rápido · "Pedir": menú directo ("Lo más pedido" primero), tocar un platillo suma uno a la
@@ -31,6 +35,7 @@ const claveLinea = (l) => [l.productoId, l.comensalId ?? '', [...(l.opcionIds ??
 export default function PedirPanel({ order, mesasUnidas = [], onCambio, onEnviado, enModal = false }) {
   const id = String(order.id)
   const { notify, confirmDialog } = useNotify()
+  const consumo = useConsumoLocal(order) // consumo local: +$ por pieza en platillos marcados
   const { user } = useAuth()
   // "Enviar a cocina" (impresora de cocina) o "Crear orden" (impresora de tickets): por tienda.
   const aCocina = user?.tienda?.enviarACocina !== false
@@ -42,6 +47,17 @@ export default function PedirPanel({ order, mesasUnidas = [], onCambio, onEnviad
   const [paraQuien, setParaQuien] = useState(null) // comensalId o null = para la mesa
   const [comanda, setComanda] = useState(() => leerBorrador(id))
   const [anteriores, setAnteriores] = useState({}) // productoId -> última selección de opciones
+  usePreciosPlatillo() // precios de platillos cambiados al vender (supervisor)
+  const puedePrecio = usePuedeCambiarPrecio()
+  // Lo "por enviar" (y "igual que el anterior") de un platillo toma su precio nuevo al cambiarlo.
+  useAlCambiarPrecio((productoId, precio) => {
+    setComanda((c) => conPrecioNuevo(c, productoId, precio))
+    setAnteriores((a) => {
+      const x = a[productoId]
+      if (!x || x.precioBase == null) return a
+      return { ...a, [productoId]: { ...x, unitario: Math.round((x.unitario - x.precioBase + precio) * 100) / 100, precioBase: precio } }
+    })
+  })
   const [opciones, setOpciones] = useState(null) // producto en OpcionesSheet
   const [verComanda, setVerComanda] = useState(false)
   const [enviando, setEnviando] = useState(false)
@@ -59,12 +75,22 @@ export default function PedirPanel({ order, mesasUnidas = [], onCambio, onEnviad
   useEffect(() => { getCategories().then((r) => setCategorias(r.data.data ?? [])).catch(() => {}) }, [])
   useEffect(() => { guardarBorrador(id, comanda) }, [id, comanda])
 
+  // Si la tienda tiene favoritos, se abre en "Favoritos" (mientras no se haya elegido otra pestaña).
+  useEffect(() => {
+    getFavoriteProducts({ paraOrdenar: true })
+      .then((r) => { if ((r.data.data ?? []).length > 0) setCat((c) => (c === '' ? 'fav' : c)) })
+      .catch(() => {})
+  }, [])
+
   useEffect(() => {
     const t = setTimeout(() => {
+      const categoria = cat && cat !== 'fav' ? cat : undefined
       const pedir = q.trim()
         // paraOrdenar: solo lo del menú de hoy (si la tienda tiene uno).
-        ? searchProducts({ q: q.trim(), categoryId: cat || undefined, size: 60, paraOrdenar: true })
-        : getTopSellingProducts({ categoryId: cat || undefined, limit: cat ? 60 : 24, paraOrdenar: true })
+        ? searchProducts({ q: q.trim(), categoryId: categoria, size: 60, paraOrdenar: true })
+        : cat === 'fav'
+          ? getFavoriteProducts({ paraOrdenar: true })
+          : getTopSellingProducts({ categoryId: categoria, limit: cat ? 60 : 24, paraOrdenar: true })
       pedir.then((r) => setProductos((r.data.data ?? []).filter((p) => p.disponible !== false && p.isActive !== false && p.category?.availableNow !== false)))
         .catch(() => setProductos([]))
     }, q ? 250 : 0)
@@ -99,13 +125,16 @@ export default function PedirPanel({ order, mesasUnidas = [], onCambio, onEnviad
       return [...c, l]
     })
     if (linea.opcionIds?.length || linea.nota) {
-      setAnteriores((a) => ({ ...a, [linea.productoId]: { unitario: linea.precio, ids: linea.opcionIds, resumen: linea.resumen, nota: linea.nota } }))
+      setAnteriores((a) => ({ ...a, [linea.productoId]: { unitario: linea.precio, precioBase: linea.precioBase, ids: linea.opcionIds, resumen: linea.resumen, nota: linea.nota,
+        consumoLocal: linea.consumoLocal } }))
     }
   }
 
   function tocarProducto(p) {
     if (gruposActivos(p).length > 0) { setOpciones(p); return }
-    agregarLinea({ productoId: p.id, nombre: p.name, precio: Number(p.price), cantidad: 1, opcionIds: [], resumen: '', nota: '' })
+    const local = consumo.porDefecto(p)
+    agregarLinea({ productoId: p.id, nombre: p.name, precio: precioDe(p) + (local ? consumo.monto : 0), precioBase: precioDe(p), cantidad: 1, opcionIds: [],
+      resumen: '', nota: '', consumoLocal: local, aplicaLocal: consumo.aplica(p) })
   }
 
   const cambiarCantidad = (k, delta) => setComanda((c) => c
@@ -133,6 +162,7 @@ export default function PedirPanel({ order, mesasUnidas = [], onCambio, onEnviad
           cantidad: l.cantidad,
           observaciones: l.nota || undefined,
           modificadorOpcionIds: l.opcionIds?.length ? l.opcionIds : undefined,
+          consumoLocal: !!l.consumoLocal,
         })
         if (r.data.data?.id) enviados.push(r.data.data.id)
         pendientes = pendientes.slice(1)
@@ -159,8 +189,21 @@ export default function PedirPanel({ order, mesasUnidas = [], onCambio, onEnviad
         return (
           <li key={k} className="flex items-center gap-2 py-2">
             <div className="flex-1 min-w-0">
-              <p className="text-sm font-bold truncate">{l.nombre}</p>
+              <p className="text-sm font-bold leading-snug">{l.nombre}</p>
               <p className="text-xs text-gray-600 truncate">{[nombreComensal(l.comensalId), l.resumen, l.nota].filter(Boolean).join(' · ')}</p>
+              {puedePrecio && l.precioBase != null && (
+                <div className="mt-1 flex items-center gap-1.5 text-xs text-gray-600">
+                  Precio:
+                  <PrecioPlatillo precio={l.precioBase} nombre={l.nombre} className="text-xs font-bold text-gray-800"
+                    onGuardar={(n) => guardarPrecioPlatillo(l.productoId, n)} />
+                </div>
+              )}
+              {l.aplicaLocal && consumo.activo && (
+                <div className="mt-1">
+                  <BotonLocal on={!!l.consumoLocal} monto={consumo.monto}
+                    onClick={() => setComanda((c) => alternarLocal(c, k, claveLinea, consumo.monto))} />
+                </div>
+              )}
             </div>
             <div className="flex items-center rounded-xl border border-[#D9D5CC]">
               <button type="button" aria-label={`Quitar uno de ${l.nombre}`} onClick={() => cambiarCantidad(k, -1)} className="w-10 h-10 text-lg font-extrabold">−</button>
@@ -239,6 +282,10 @@ export default function PedirPanel({ order, mesasUnidas = [], onCambio, onEnviad
 
           {/* Categorías en su propia fila (se recorren completas) y debajo, a la derecha, cómo ver los platillos. */}
           <div className="flex gap-2 overflow-x-auto pb-1 -mx-1 px-1" aria-label="Categorías">
+            <button type="button" aria-pressed={cat === 'fav'} onClick={() => setCat('fav')}
+              className={`shrink-0 min-h-[36px] px-3 rounded-full text-[13px] font-bold border ${cat === 'fav' ? 'border-[#C77700] bg-[#FBF0DC] text-[#6B4100]' : 'border-[#D9D5CC] bg-white text-gray-700'}`}>
+              ★ Favoritos
+            </button>
             <button type="button" aria-pressed={!cat} onClick={() => setCat('')}
               className={`shrink-0 min-h-[36px] px-3 rounded-full text-[13px] font-bold border ${!cat ? 'border-purple-600 bg-purple-50 text-purple-800' : 'border-[#D9D5CC] bg-white text-gray-700'}`}>
               Lo más pedido
@@ -269,9 +316,17 @@ export default function PedirPanel({ order, mesasUnidas = [], onCambio, onEnviad
               const contador = n > 0 && (
                 <span className="absolute top-2 right-2 min-w-[26px] h-[26px] px-1 rounded-full bg-purple-600 text-white text-[13px] font-extrabold flex items-center justify-center">{n}</span>
               )
+              // Estrella de favorito: fuera del botón de la tarjeta (no se anida un botón en otro).
+              const estrella = (pos) => (
+                <EstrellaFavorito producto={p} className={`absolute ${pos}`}
+                  onCambio={(fav) => setProductos((ps) => (cat === 'fav' && !fav
+                    ? ps.filter((x) => x.id !== p.id)
+                    : ps.map((x) => (x.id === p.id ? { ...x, favorito: fav } : x))))} />
+              )
               if (vistaProd === 'images') {
                 return (
-                  <button key={p.id} type="button" onClick={() => tocarProducto(p)} disabled={p.sinInventario}
+                  <div key={p.id} className="relative">
+                  <button type="button" onClick={() => tocarProducto(p)} disabled={p.sinInventario}
                     className={`relative text-left rounded-2xl bg-white overflow-hidden flex flex-col disabled:opacity-60 disabled:cursor-not-allowed ${n ? 'border-2 border-purple-600' : 'border border-[#E4E1DA] hover:border-purple-300'}`}>
                     <span className="aspect-square bg-[#F1EFEA] flex items-center justify-center overflow-hidden">
                       {p.imageUrl
@@ -281,24 +336,33 @@ export default function PedirPanel({ order, mesasUnidas = [], onCambio, onEnviad
                     </span>
                     <span className="p-2.5 flex flex-col gap-0.5">
                       <span className="text-[14px] font-extrabold leading-tight line-clamp-2">{p.name}</span>
-                      <span className="text-[13px] font-bold text-gray-600">{fmt(p.price)}{conOpciones ? ' · opciones' : ''}</span>
+                      <span className="text-[13px] font-bold text-gray-600">{fmt(precioDe(p))}{conOpciones ? ' · opciones' : ''}</span>
                       {etiqueta}
                     </span>
                     {contador}
                   </button>
+                  {estrella('top-2 left-2')}
+                  </div>
                 )
               }
               return (
-                <button key={p.id} type="button" onClick={() => tocarProducto(p)} disabled={p.sinInventario}
-                  className={`relative min-h-[84px] text-left p-3 rounded-2xl bg-white flex flex-col justify-between gap-1 disabled:opacity-60 disabled:cursor-not-allowed ${n ? 'border-2 border-purple-600' : 'border border-[#E4E1DA] hover:border-purple-300'}`}>
+                <div key={p.id} className="relative">
+                <button type="button" onClick={() => tocarProducto(p)} disabled={p.sinInventario}
+                  className={`relative w-full h-full min-h-[84px] text-left p-3 pb-10 rounded-2xl bg-white flex flex-col justify-between gap-1 disabled:opacity-60 disabled:cursor-not-allowed ${n ? 'border-2 border-purple-600' : 'border border-[#E4E1DA] hover:border-purple-300'}`}>
                   <span className="text-[15px] font-extrabold leading-tight pr-7">{p.name}</span>
-                  <span className="text-[13px] font-bold text-gray-600">{fmt(p.price)}{conOpciones ? ' · opciones' : ''}</span>
+                  <span className="text-[13px] font-bold text-gray-600">{fmt(precioDe(p))}{conOpciones ? ' · opciones' : ''}</span>
                   {etiqueta}
                   {contador}
                 </button>
+                {estrella('bottom-2 right-2')}
+                </div>
               )
             })}
-            {productos.length === 0 && <p className="col-span-full text-center text-sm text-gray-600 py-8">Sin platillos {q ? `para “${q}”` : 'en esta categoría'}.</p>}
+            {productos.length === 0 && (
+              <p className="col-span-full text-center text-sm text-gray-600 py-8">
+                {q ? `Sin platillos para “${q}”.` : cat === 'fav' ? 'Todavía no hay favoritos: toca la ☆ de un platillo para agregarlo aquí.' : 'Sin platillos en esta categoría.'}
+              </p>
+            )}
           </div>
         </div>
 
@@ -322,7 +386,7 @@ export default function PedirPanel({ order, mesasUnidas = [], onCambio, onEnviad
       {barraEnviar}
 
       {opciones && (
-        <OpcionesSheet producto={opciones} anterior={anteriores[opciones.id]} onCerrar={() => setOpciones(null)}
+        <OpcionesSheet producto={opciones} anterior={anteriores[opciones.id]} consumo={consumo} onCerrar={() => setOpciones(null)}
           onAgregar={(l) => { agregarLinea(l); setOpciones(null) }} />
       )}
     </>
