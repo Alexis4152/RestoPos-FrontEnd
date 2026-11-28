@@ -4,6 +4,7 @@ import { useNotify } from '../context/NotifyContext'
 import {
   listPrinters, getConfiguredPrinterName, setConfiguredPrinterName,
   getKitchenPrinterName, setKitchenPrinterName, isPrintStation, setPrintStation, printTest,
+  getAnchoPapel, setAnchoPapel,
 } from '../utils/printer'
 import { EstadoEstacion } from '../components/PrintStation'
 
@@ -25,6 +26,7 @@ export default function Impresoras() {
   const [ticket, setTicket] = useState(getConfiguredPrinterName())
   const [cocina, setCocina] = useState(getKitchenPrinterName())
   const [estacion, setEstacion] = useState(isPrintStation())
+  const [anchoPapel, setAnchoPapelState] = useState(getAnchoPapel())
   const [probando, setProbando] = useState('')
 
   function cargar() {
@@ -37,6 +39,7 @@ export default function Impresoras() {
 
   function guardar() {
     setConfiguredPrinterName(ticket)
+    setAnchoPapel(anchoPapel)
     setKitchenPrinterName(cocina)
     setPrintStation(estacion)
     notify('Impresoras guardadas en esta computadora', 'success')
@@ -88,6 +91,18 @@ export default function Impresoras() {
           <p className="text-xs text-gray-500 mt-1">
             Cuentas y tickets{aCocina ? '.' : ', y también las comandas (esta tienda no envía a cocina: las órdenes salen aquí).'}
           </p>
+          <div className="mt-3">
+            <span className="block text-sm font-semibold text-gray-800 mb-1">Ancho del papel</span>
+            <div className="flex gap-2">
+              {[58, 80].map((mm) => (
+                <button key={mm} type="button" onClick={() => setAnchoPapelState(mm)}
+                  className={`flex-1 min-h-[40px] rounded-lg border text-sm font-semibold ${anchoPapel === mm ? 'border-blue-600 bg-blue-50 text-blue-700' : 'border-gray-200 text-gray-700'}`}>
+                  {mm} mm
+                </button>
+              ))}
+            </div>
+            <p className="text-xs text-gray-500 mt-1">El ticket de la cuenta se acomoda a este ancho (80 mm: renglones más largos y logo más grande).</p>
+          </div>
         </div>
 
         <div>

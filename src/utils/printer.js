@@ -96,6 +96,19 @@ export function setConfiguredPrinterName(name) {
 // Si la tienda tiene "Enviar a cocina", sale en la impresora de cocina; si no, en la de tickets.
 const KITCHEN_PRINTER_KEY = 'pos_escpos_kitchen_printer_name'
 const STATION_KEY = 'pos_print_station'
+const PAPER_KEY = 'pos_escpos_ancho_papel'
+
+/** Ancho del papel de la impresora de tickets de esta computadora, en mm: 58 (default) u 80. */
+export function getAnchoPapel() {
+  try { return localStorage.getItem(PAPER_KEY) === '80' ? 80 : 58 } catch { return 58 }
+}
+
+export function setAnchoPapel(mm) {
+  try {
+    if (Number(mm) === 80) localStorage.setItem(PAPER_KEY, '80')
+    else localStorage.removeItem(PAPER_KEY)
+  } catch { /* sin localStorage: no se recuerda */ }
+}
 
 export function getKitchenPrinterName() {
   try { return localStorage.getItem(KITCHEN_PRINTER_KEY) || '' } catch { return '' }
@@ -149,7 +162,7 @@ export async function listPrinters() {
  *   está disponible o la impresión falla.
  */
 export async function printAccountTicket(accountId, copias = 1, { abrirCajon = true } = {}) {
-  const res = await getAccountTicketEscPosCopias(accountId, copias, { abrirCajon })
+  const res = await getAccountTicketEscPosCopias(accountId, copias, { abrirCajon, ancho: getAnchoPapel() })
   const partes = (res.data?.data ?? []).filter(Boolean)
   if (partes.length === 0) throw new Error('El servidor no devolvió el contenido del ticket.')
   // Una copia por trabajo de impresión, en orden: así la impresora corta entre la copia del
@@ -210,7 +223,7 @@ export async function abrirCajon(accountId) {
  */
 export async function imprimirRecibo(accountId, copia = 'CLIENTE') {
   try {
-    const res = await getReciboEscPos(accountId, copia)
+    const res = await getReciboEscPos(accountId, copia, getAnchoPapel())
     const hex = res.data?.data
     if (!hex) throw new Error('El servidor no devolvió el contenido del ticket.')
     await sendRaw(hex)

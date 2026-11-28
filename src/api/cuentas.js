@@ -25,15 +25,15 @@ export const emailTicket = (id, email) => api.post(`/accounts/${id}/ticket/email
  * Ticket de una cuenta en formato ESC/POS (cadena hexadecimal), listo para mandarse tal cual
  * a la impresora térmica vía QZ Tray (ver utils/printer.js).
  */
-export const getAccountTicketEscPos = (id, copias = 1, { abrirCajon = true, soloCajon = false } = {}) =>
-  api.get(`/accounts/${id}/ticket-escpos`, { params: { copias, abrirCajon, soloCajon } })
+export const getAccountTicketEscPos = (id, copias = 1, { abrirCajon = true, soloCajon = false, ancho = 58 } = {}) =>
+  api.get(`/accounts/${id}/ticket-escpos`, { params: { copias, abrirCajon, soloCajon, ancho } })
 
 /** El mismo ticket, una cadena hex por copia (cada una se imprime como trabajo aparte, para que se corte). */
-export const getAccountTicketEscPosCopias = (id, copias = 1, { abrirCajon = true } = {}) =>
-  api.get(`/accounts/${id}/ticket-escpos-copias`, { params: { copias, abrirCajon } })
+export const getAccountTicketEscPosCopias = (id, copias = 1, { abrirCajon = true, ancho = 58 } = {}) =>
+  api.get(`/accounts/${id}/ticket-escpos-copias`, { params: { copias, abrirCajon, ancho } })
 
-/** Una sola copia de la cuenta en ESC/POS: `copia` = 'CLIENTE' o 'COMERCIO'. */
-export const getReciboEscPos = (id, copia) => api.get(`/accounts/${id}/ticket-escpos-recibo`, { params: { copia } })
+/** Una sola copia de la cuenta en ESC/POS: `copia` = 'CLIENTE' o 'COMERCIO'; `ancho` del papel en mm (58 u 80). */
+export const getReciboEscPos = (id, copia, ancho = 58) => api.get(`/accounts/${id}/ticket-escpos-recibo`, { params: { copia, ancho } })
 
 /** Enlace y QR "califica tu visita" de una cuenta de mesa: { url, qrDataUrl }. */
 export const getOpinionQr = (id) => api.get(`/accounts/${id}/opinion-qr`)
