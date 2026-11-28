@@ -75,6 +75,8 @@ export default function Takeaway() {
   // registrado (página web) elegido, para ligarle el pedido.
   const [buscarEn, setBuscarEn] = useState(null)
   const [clienteId, setClienteId] = useState(null)
+  // Ficha del directorio elegida: el pedido le actualiza los datos (aunque cambie el teléfono o la dirección).
+  const [directorioId, setDirectorioId] = useState(null)
   // "Comer aquí": el cliente pide en caja y se le asigna una mesa (zona → mesa).
   const [mesas, setMesas] = useState([])
   const [zonaSel, setZonaSel] = useState(null)
@@ -115,6 +117,7 @@ export default function Takeaway() {
     setClienteNombre('')
     setClienteTelefono('')
     setClienteId(null)
+    setDirectorioId(null)
     setBuscarEn(null)
     setMesaId(null)
     setZonaSel(null)
@@ -158,6 +161,7 @@ export default function Takeaway() {
     setClienteNombre(c.nombre ?? '')
     setClienteTelefono(c.telefono ?? '')
     setClienteId(c.clienteId ?? null)
+    setDirectorioId(c.id ?? null)
     if (c.calle || c.direccion) {
       setDireccion({ calle: c.calle ?? c.direccion ?? '', colonia: c.colonia ?? '', codigoPostal: c.codigoPostal ?? '' })
     }
@@ -194,6 +198,7 @@ export default function Takeaway() {
         clienteTelefono: t.telefono ? clienteTelefono.trim() : undefined,
         meseroId: meseroId || undefined,
         clienteId: clienteId || undefined,
+        clienteDirectorioId: directorioId || undefined,
         ...(t.direccion ? direccionPayload(direccion) : {}),
       })
       navigate(`/orders/${res.data.data.id}`)
@@ -336,11 +341,13 @@ export default function Takeaway() {
                 <input className="input" autoFocus autoComplete="off" placeholder="Ej. Juan Pérez" value={clienteNombre}
                   onBlur={() => setBuscarEn(null)}
                   onKeyDown={(e) => { if (e.key === 'Escape' && buscarEn) { e.stopPropagation(); setBuscarEn(null) } }}
-                  onChange={(e) => { setClienteNombre(e.target.value); setBuscarEn('nombre'); setFieldErrors((f) => ({ ...f, clienteNombre: '' })) }} />
+                  onChange={(e) => { setClienteNombre(e.target.value); setDirectorioId(null); setClienteId(null); setBuscarEn('nombre'); setFieldErrors((f) => ({ ...f, clienteNombre: '' })) }} />
                 <SugerenciasCliente q={clienteNombre} activo={buscarEn === 'nombre'} onElegir={elegirCliente} onCerrar={() => setBuscarEn(null)} />
+                {(directorioId || clienteId) && (
+                  <p className="text-[11px] text-gray-600 mt-1">Cliente guardado: si cambió su teléfono o dirección, corrígelos y se actualizan.</p>
+                )}
                 {fieldErrors.clienteNombre && <p className="text-red-600 text-xs mt-1">{fieldErrors.clienteNombre}</p>}
               </div>
-              <SelectorMesero value={meseroId} onChange={setMeseroId} id="mesero-pedido" />
               {tipo === 'COMER_AQUI' && (
                 <ElegirMesa mesas={mesas} zonaSel={zonaSel} setZonaSel={setZonaSel} mesaId={mesaId}
                   onMesa={(id) => { setMesaId(id); setFieldErrors((f) => ({ ...f, mesa: '' })) }} error={fieldErrors.mesa} />
@@ -366,6 +373,8 @@ export default function Takeaway() {
                   </p>
                 </>
               )}
+              {/* Al final, después de todos los datos del pedido. */}
+              <SelectorMesero value={meseroId} onChange={setMeseroId} id="mesero-pedido" />
               <div className="flex gap-2 justify-end pt-2">
                 <button type="button" className="btn-secondary" onClick={() => setShowNewModal(false)}>Cancelar</button>
                 <button type="submit" className="btn-primary" disabled={loading}>{loading ? '...' : 'Abrir orden'}</button>
