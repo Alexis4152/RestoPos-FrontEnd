@@ -19,7 +19,14 @@ export default function Login() {
   const { login, user, loading: authLoading } = useAuth()
   const navigate = useNavigate()
   const [form, setForm] = useState({ email: '', password: '' })
-  const [error, setError] = useState('')
+  // Aviso de por qué se cerró la sesión (ej. tienda desactivada), una sola vez.
+  const [error, setError] = useState(() => {
+    try {
+      const aviso = sessionStorage.getItem('pos_login_aviso') || ''
+      sessionStorage.removeItem('pos_login_aviso')
+      return aviso
+    } catch { return '' }
+  })
   const [loading, setLoading] = useState(false)
 
   // El login siempre es azul Nexora fijo, sin importar el color que haya quedado

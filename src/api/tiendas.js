@@ -53,6 +53,12 @@ export const updateTienda = (id, data) => api.put(`/tiendas/${id}`, data)
  */
 export const deactivateTienda = (id) => api.delete(`/tiendas/${id}`)
 
+/** Reactiva una tienda desactivada (solo SUPER_ADMIN): sus usuarios vuelven a entrar. */
+export const activateTienda = (id) => api.put(`/tiendas/${id}/activar`)
+
+/** Elimina DEFINITIVAMENTE una tienda desactivada y todo lo suyo (solo SUPER_ADMIN). */
+export const deleteTiendaDefinitivo = (id, confirmacion) => api.post(`/tiendas/${id}/eliminar-definitivo`, { confirmacion })
+
 /**
  * Actualiza el color primario de marca de una tienda. Tras un guardado exitoso,
  * el llamador típicamente usa `applyTiendaBrand` (ver `utils/theme.js`) y

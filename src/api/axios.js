@@ -86,6 +86,13 @@ api.interceptors.response.use(
     const isRefreshRequest = url.includes('/auth/refresh') || url.includes('/auth/logout')
     const status = err.response?.status
 
+    // Tienda desactivada: se cierra la sesión y el login muestra el aviso.
+    if (status === 403 && err.response?.data?.data === 'TIENDA_INACTIVA' && !isLoginRequest) {
+      try { sessionStorage.setItem('pos_login_aviso', err.response.data.message) } catch { /* sin almacenamiento */ }
+      clearSessionAndRedirect()
+      return Promise.reject(err)
+    }
+
     if (status !== 401 || isLoginRequest || isRefreshRequest) {
       return Promise.reject(err)
     }
@@ -105,6 +112,9 @@ api.interceptors.response.use(
           return newToken
         })
         .catch((refreshErr) => {
+          if (refreshErr.response?.data?.data === 'TIENDA_INACTIVA') {
+            try { sessionStorage.setItem('pos_login_aviso', refreshErr.response.data.message) } catch { /* sin almacenamiento */ }
+          }
           clearSessionAndRedirect()
           throw refreshErr
         })
