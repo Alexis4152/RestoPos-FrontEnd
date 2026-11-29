@@ -14,6 +14,7 @@ import { searchProducts, getTopSellingProducts, getFavoriteProducts } from '../a
 import EstrellaFavorito from '../components/EstrellaFavorito'
 import { getOpenCashCut } from '../api/cashCuts'
 import { abrirCajon, imprimirRecibo } from '../utils/printer'
+import { billetes } from '../utils/billetes'
 import BotonesRecibo from '../components/BotonesRecibo'
 import { esQuienImprime, puedeImprimirCuenta, quienImprimeTexto } from '../utils/imprimeCuenta'
 import { crearComanda } from '../api/comandas'
@@ -2220,8 +2221,23 @@ export default function OrderDetail() {
 
                   {payMetodo === 'CASH' && (
                     <div>
-                      <label className="text-xs font-medium text-gray-600">¿Con cuánto paga el cliente?</label>
-                      <input className="input mt-1" type="number" min="0" step="0.01" placeholder="0.00"
+                      <span className="text-xs font-medium text-gray-600">¿Con cuánto paga el cliente?</span>
+                      {/* Igual que en el modo rápido: exacto o el billete con que paga, sin teclear. */}
+                      {payMontoNum > 0 && (
+                        <div className="grid grid-cols-4 gap-2 mt-1">
+                          {[['Exacto', payMontoNum], ...billetes(payMontoNum).map((b) => [fmt(b).replace('.00', ''), b])].map(([label, v]) => {
+                            const activo = payRecibidoNum != null && Math.abs(payRecibidoNum - v) < 0.005
+                            return (
+                              <button key={label} type="button" aria-pressed={activo} onClick={() => setPayRecibido(String(v))}
+                                className={`min-h-[44px] rounded-xl text-sm font-extrabold bg-white ${activo ? 'border-2 border-gray-900' : 'border border-[#D9D5CC]'}`}>
+                                {label}
+                              </button>
+                            )
+                          })}
+                        </div>
+                      )}
+                      <label htmlFor="pay-recibido" className="block text-xs font-medium text-gray-600 mt-2">Otro monto</label>
+                      <input id="pay-recibido" className="input mt-1" type="number" min="0" step="0.01" placeholder="Ej. 1000"
                         value={payRecibido} onChange={(e) => setPayRecibido(e.target.value)} />
                       {payRecibidoExceedsLimit && (
                         <p className="text-red-600 text-xs mt-1">El número es excesivamente grande — el máximo permitido es 9,999,999,999.99</p>

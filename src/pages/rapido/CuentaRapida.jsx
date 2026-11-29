@@ -4,6 +4,7 @@ import { createAccount } from '../../api/cuentas'
 import { createPayment, nuevaLlavePago } from '../../api/pagos'
 import { deliverAllItems } from '../../api/ordenes'
 import { cobroAnticipado } from '../../utils/tipoPedido'
+import { billetes } from '../../utils/billetes'
 import { abrirCajon, imprimirRecibo } from '../../utils/printer'
 import BotonesRecibo from '../../components/BotonesRecibo'
 import { puedeImprimirCuenta, quienImprimeTexto } from '../../utils/imprimeCuenta'
@@ -17,15 +18,6 @@ const r2 = (n) => Math.round(Number(n) * 100) / 100
 const METODOS = [['CASH', 'Efectivo'], ['CARD', 'Tarjeta'], ['TRANSFER', 'Transferencia']]
 const EN_COCINA = ['PENDIENTE', 'PREPARANDO', 'LISTO', 'ENTREGADO_MESERO']
 
-/** Billetes rápidos para el efectivo: exacto y los siguientes montos redondos que cubren el total. */
-function billetes(total) {
-  const out = []
-  for (const paso of [50, 100, 200, 500, 1000]) {
-    const v = Math.ceil(total / paso) * paso
-    if (v > total && !out.includes(v)) out.push(v)
-  }
-  return out.slice(0, 3)
-}
 
 
 /** Pantalla final tras cobrar (la muestra OrdenRapida aunque la orden ya esté cerrada). */
