@@ -29,7 +29,7 @@ import { useEscapeKey } from '../hooks/useEscapeKey'
 import { etiquetaTipoPedido } from '../utils/tipoPedido'
 import AgotadosModal from '../components/AgotadosModal'
 import GruposModificadores, { cambiarSel, elegidasDe, resumenElegidas, selDesdeModificadores, textoMods } from '../components/GruposModificadores'
-import { conAjustes, useExtrasEditables } from '../utils/extrasEditables'
+import { conAjustes, useExtrasEditables, usePuedeEditarOpciones, useAlCambiarOpcion, conOpcionCambiada, selSinOpcion } from '../utils/extrasEditables'
 import { PrecioPlatillo, precioDe, guardarPrecioPlatillo, conPrecioNuevo, usePreciosPlatillo, useAlCambiarPrecio, usePuedeCambiarPrecio } from '../utils/precioPlatillo'
 import { BotonLocal, alternarLocal, useConsumoLocal } from '../utils/consumoLocal'
 import { useModoToma, admiteModoRapido } from '../utils/modoToma'
@@ -81,6 +81,18 @@ export default function OrderDetail() {
   const puedePrecio = usePuedeCambiarPrecio()
   // Lo "por enviar" de un platillo toma su precio nuevo en cuanto el supervisor lo cambia.
   useAlCambiarPrecio((productoId, precio) => setPorEnviar((c) => conPrecioNuevo(c, productoId, precio)))
+  // Supervisor: editar o quitar opciones del platillo al tomar la orden.
+  const puedeGestionOpciones = usePuedeEditarOpciones()
+  useAlCambiarOpcion((c) => {
+    // Lo "por enviar" toma el nombre y precio nuevos (o pierde la opción quitada).
+    setPorEnviar((x) => conOpcionCambiada(x, c))
+    if (c.tipo === 'quitada') setModSelections((s) => selSinOpcion(s, c.id))
+    // En la línea que se está editando, la opción cambiada se vuelve a guardar con sus datos nuevos.
+    if (Object.values(editSelections).flat().includes(c.id)) {
+      setEditModsTouched(true)
+      if (c.tipo === 'quitada') setEditSelections((s) => selSinOpcion(s, c.id))
+    }
+  })
 
   const [order, setOrder] = useState(null)
   const consumo = useConsumoLocal(order) // consumo local: +$ por pieza en platillos marcados
@@ -1768,7 +1780,8 @@ export default function OrderDetail() {
 
               {editGrupos.length > 0 && (
                 <div className="space-y-3">
-                  <GruposModificadores grupos={conAjustes(editGrupos)} sel={editSelections} onToggle={toggleEditOpcion} disabled={editModsBloqueados} editable />
+                  <GruposModificadores grupos={conAjustes(editGrupos)} sel={editSelections} onToggle={toggleEditOpcion} disabled={editModsBloqueados} editable
+                    gestion={puedeGestionOpciones ? 'linea' : null} />
                   {editFaltaObligatorio && <p className="text-xs text-red-600">Falta elegir una opción obligatoria</p>}
                 </div>
               )}
@@ -1838,7 +1851,8 @@ export default function OrderDetail() {
             </div>
 
             <div className="p-5 space-y-3">
-              <GruposModificadores grupos={modGrupos} sel={modSelections} onToggle={toggleModOpcion} editable />
+              <GruposModificadores grupos={modGrupos} sel={modSelections} onToggle={toggleModOpcion} editable
+                gestion={puedeGestionOpciones ? 'catalogo' : null} />
 
               <div>
                 {consumo.aplica(modPicker) && (

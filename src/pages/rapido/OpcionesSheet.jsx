@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { getProductSuggestions } from '../../api/products'
 import { useEscapeKey } from '../../hooks/useEscapeKey'
 import { GruposModificadoresAbiertos, cambiarSel, elegidasDe, resumenElegidas } from '../../components/GruposModificadores'
-import { conAjustes, useExtrasEditables } from '../../utils/extrasEditables'
+import { conAjustes, useExtrasEditables, usePuedeEditarOpciones, useAlCambiarOpcion, selSinOpcion } from '../../utils/extrasEditables'
 import { PrecioPlatillo, precioDe, guardarPrecioPlatillo, usePreciosPlatillo } from '../../utils/precioPlatillo'
 import { BotonLocal } from '../../utils/consumoLocal'
 
@@ -32,6 +32,8 @@ export default function OpcionesSheet({ producto, anterior, consumo, onAgregar, 
   const grupos = conAjustes(gruposActivos(producto))
   const [sel, setSel] = useState(() => Object.fromEntries(grupos.map((g) => [g.id, []])))
   const [sugeridas, setSugeridas] = useState({})
+  const puedeGestionOpciones = usePuedeEditarOpciones()
+  useAlCambiarOpcion((c) => { if (c.tipo === 'quitada') setSel((s) => selSinOpcion(s, c.id)) })
   const [notasFrecuentes, setNotasFrecuentes] = useState([])
   const [notas, setNotas] = useState([])
   const [notaLibre, setNotaLibre] = useState('')
@@ -100,7 +102,7 @@ export default function OpcionesSheet({ producto, anterior, consumo, onAgregar, 
           <p className="-mt-2 text-sm text-gray-600">Ya viene con lo que más se pide. Si así va, solo toca Agregar.</p>
         )}
 
-        <GruposModificadoresAbiertos grupos={grupos} sel={sel} onToggle={tocar} editable
+        <GruposModificadoresAbiertos grupos={grupos} sel={sel} onToggle={tocar} editable gestion={puedeGestionOpciones ? 'catalogo' : null}
           nota={(g, o) => (sugeridas[g.id] === o.id ? 'lo más pedido' : null)} />
 
         {aplicaLocal && <BotonLocal on={local} monto={consumo.monto} grande onClick={() => setLocal((v) => !v)} />}

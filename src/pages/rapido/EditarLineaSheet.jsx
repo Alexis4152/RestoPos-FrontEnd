@@ -5,7 +5,7 @@ import { useNotify } from '../../context/NotifyContext'
 import { useEscapeKey } from '../../hooks/useEscapeKey'
 import { gruposActivos } from './OpcionesSheet'
 import { GruposModificadoresAbiertos, cambiarSel, selDesdeModificadores } from '../../components/GruposModificadores'
-import { conAjustes, useExtrasEditables } from '../../utils/extrasEditables'
+import { conAjustes, useExtrasEditables, usePuedeEditarOpciones, useAlCambiarOpcion, selSinOpcion } from '../../utils/extrasEditables'
 import { BotonLocal, useConsumoLocal } from '../../utils/consumoLocal'
 import { PrecioPlatillo, guardarPrecioPlatillo, usePuedeCambiarPrecio } from '../../utils/precioPlatillo'
 
@@ -55,6 +55,13 @@ export default function EditarLineaSheet({ ordenId, item, comensales, onCerrar, 
   }, [item])
 
   const puedeOpciones = !entregado && facturada === 0
+  // Supervisor: ✎ cambia la opción en el platillo y en esta línea; 🗑 la quita solo de la línea.
+  const puedeGestionOpciones = usePuedeEditarOpciones()
+  useAlCambiarOpcion((c) => {
+    if (!Object.values(sel).flat().includes(c.id)) return
+    setModsTocados(true)
+    if (c.tipo === 'quitada') setSel((s) => selSinOpcion(s, c.id))
+  })
   function tocar(g, opId, accion) {
     if (!puedeOpciones) return
     setModsTocados(true)
@@ -136,7 +143,8 @@ export default function EditarLineaSheet({ ordenId, item, comensales, onCerrar, 
           </div>
         </div>
 
-        <GruposModificadoresAbiertos grupos={conAjustes(grupos)} sel={sel} onToggle={tocar} disabled={!puedeOpciones} editable />
+        <GruposModificadoresAbiertos grupos={conAjustes(grupos)} sel={sel} onToggle={tocar} disabled={!puedeOpciones} editable
+          gestion={puedeGestionOpciones ? 'linea' : null} />
         {puedeLocal && <BotonLocal on={local} monto={montoLocal} grande disabled={facturada > 0} onClick={() => setLocal((v) => !v)} />}
         {puedePrecio && (
           <div className="flex flex-wrap items-center gap-2">

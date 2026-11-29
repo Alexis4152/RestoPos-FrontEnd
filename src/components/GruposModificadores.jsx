@@ -1,6 +1,6 @@
-import { useRef, useState } from 'react'
+import { createContext, useContext, useRef, useState } from 'react'
 import { useNotify } from '../context/NotifyContext'
-import { guardarNuevoExtra, guardarPrecioExtra } from '../utils/extrasEditables'
+import { guardarNuevoExtra, guardarPrecioExtra, guardarOpcion, quitarOpcion } from '../utils/extrasEditables'
 
 const fmt = (n) => new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(n ?? 0)
 
@@ -258,11 +258,147 @@ function AgregarExtra({ g, sel, onToggle }) {
   )
 }
 
+// ── Supervisor: editar (nombre y precio) o quitar opciones al tomar la orden ────────────
+// `gestion`: 'catalogo' (al elegir el platillo: ✎ y 🗑 cambian el platillo en el catálogo) o
+// 'linea' (al editar una línea: ✎ también cambia el catálogo, 🗑 solo la quita de esa línea).
+const GestionCtx = createContext(null)
+
+function GestionProvider({ gestion, sel, onToggle, children }) {
+  const [editando, setEditando] = useState(null) // opcionId que se está editando
+  if (!gestion) return children
+  return <GestionCtx.Provider value={{ modo: gestion, editando, setEditando, sel, onToggle }}>{children}</GestionCtx.Provider>
+}
+
+/** Formulario en línea: nombre y precio de la opción. Enter o ✓ guarda; Esc o ✕ cancela. */
+function EditorOpcion({ g, o, inline }) {
+  const ctx = useContext(GestionCtx)
+  const { notify } = useNotify()
+  const [nombre, setNombre] = useState(o.nombre)
+  const [precio, setPrecio] = useState(String(Number(o.precioExtra || 0)))
+  const [error, setError] = useState('')
+  const [guardando, setGuardando] = useState(false)
+  const cerrar = () => ctx.setEditando(null)
+
+  async function guardar() {
+    const n = nombre.trim()
+    if (!n) { setError('Escribe el nombre de la opción'); return }
+    if (n.length > 100) { setError('El nombre no puede tener más de 100 caracteres'); return }
+    const t = precio.trim().replace(/^\$/, '').replace(/,/g, '')
+    if (t === '') { setError('Escribe el precio (puede ser $0)'); return }
+    const p = Number(t)
+    if (!Number.isFinite(p)) { setError('El precio debe ser un número'); return }
+    if (p < 0) { setError('El precio no puede ser negativo'); return }
+    if (p > 99999.99) { setError('El precio es demasiado alto (máximo $99,999.99)'); return }
+    if (g.opciones.some((x) => x.id !== o.id && x.nombre.trim().toLowerCase() === n.toLowerCase())) {
+      setError(`"${n}" ya está en ${g.nombre}`); return
+    }
+    const nuevo = Math.round(p * 100) / 100
+    if (n === o.nombre && Math.round(nuevo * 100) === Math.round(Number(o.precioExtra || 0) * 100)) { cerrar(); return }
+    setGuardando(true)
+    try {
+      await guardarOpcion(o, n, nuevo)
+      notify(`${n}: guardado en el platillo`, 'success')
+      cerrar()
+    } catch (err) {
+      setError(err.response?.data?.message ?? 'No se pudo guardar la opción')
+    } finally {
+      setGuardando(false)
+    }
+  }
+  const teclas = (e) => {
+    if (e.key === 'Enter') { e.preventDefault(); guardar() }
+    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); cerrar() }
+  }
+
+  return (
+    <div className={`rounded-lg border-2 border-purple-600 bg-purple-50 p-2 space-y-1 ${inline ? 'basis-full w-full' : ''}`}>
+      <div className="flex items-center gap-2">
+        <label htmlFor={`op-nombre-${o.id}`} className="sr-only">Nombre de la opción</label>
+        <input id={`op-nombre-${o.id}`} className="input flex-1 min-w-0 py-1 text-sm" autoFocus value={nombre}
+          onChange={(e) => { setNombre(e.target.value); setError('') }} onKeyDown={teclas} />
+        <label htmlFor={`op-precio-${o.id}`} className="sr-only">Precio extra de la opción</label>
+        <div className="relative shrink-0">
+          <span className="absolute left-2 top-1/2 -translate-y-1/2 text-sm text-gray-500 pointer-events-none">+$</span>
+          <input id={`op-precio-${o.id}`} className="input !w-24 !pl-7 py-1 text-sm" type="text" inputMode="decimal" value={precio}
+            onChange={(e) => { setPrecio(e.target.value); setError('') }} onKeyDown={teclas} />
+        </div>
+        <button type="button" aria-label="Guardar opción" title="Guardar (Enter)" disabled={guardando} onClick={guardar}
+          className="w-9 h-9 shrink-0 rounded-lg bg-purple-600 text-white font-extrabold disabled:opacity-50">✓</button>
+        <button type="button" aria-label="Cancelar" title="Cancelar (Esc)" onClick={cerrar}
+          className="w-9 h-9 shrink-0 rounded-lg border border-[#D9D5CC] bg-white text-gray-700 font-extrabold">✕</button>
+      </div>
+      {error && <p className="text-xs text-red-600" role="alert">{error}</p>}
+    </div>
+  )
+}
+
+/** ✎ (editar en el platillo) y 🗑 (quitar del platillo, o de la línea en modo 'linea'). */
+function AccionesOpcion({ g, o, grande }) {
+  const ctx = useContext(GestionCtx)
+  const { notify, confirmDialog } = useNotify()
+  if (!ctx) return null
+  const enLinea = ctx.modo === 'linea'
+  const elegida = (ctx.sel[g.id] ?? []).includes(o.id)
+  // En la línea: solo se quita lo elegido, y nunca la única de un grupo obligatorio de una opción.
+  const puedeQuitar = enLinea ? elegida && !(g.tipo === 'UNICO' && g.obligatorio) : true
+
+  async function quitar() {
+    if (enLinea) {
+      if (puedeRepetir(g)) for (let i = vecesDe(ctx.sel, g, o.id); i > 0; i -= 1) ctx.onToggle(g, o.id, 'menos')
+      else ctx.onToggle(g, o.id, 'toggle')
+      return
+    }
+    if (g.obligatorio && g.opciones.length <= 1) {
+      notify(`${g.nombre} es obligatorio: debe quedar al menos una opción`, 'error')
+      return
+    }
+    const ok = await confirmDialog(`¿Quitar "${o.nombre}" de ${g.nombre}? Ya no aparecerá al pedir este platillo. Lo ya pedido no cambia.`, { confirmText: 'Quitar' })
+    if (!ok) return
+    try {
+      await quitarOpcion(o)
+      notify(`${o.nombre} se quitó del platillo`, 'success')
+    } catch (err) {
+      notify(err.response?.data?.message ?? 'No se pudo quitar la opción', 'error')
+    }
+  }
+
+  const btn = `${grande ? 'w-11 h-11' : 'w-9 h-9'} shrink-0 rounded-lg flex items-center justify-center text-sm hover:bg-white border border-transparent hover:border-[#D9D5CC]`
+  return (
+    <span className="flex items-center shrink-0">
+      <button type="button" className={`${btn} text-gray-700`} title="Editar nombre y precio (se guarda en el platillo)"
+        aria-label={`Editar ${o.nombre}`} onClick={() => ctx.setEditando(o.id)}>✎</button>
+      {puedeQuitar && (
+        <button type="button" className={`${btn} text-red-700`} onClick={quitar}
+          title={enLinea ? 'Quitar de esta línea' : 'Quitar del platillo'}
+          aria-label={enLinea ? `Quitar ${o.nombre} de esta línea` : `Quitar ${o.nombre} del platillo`}>🗑</button>
+      )}
+    </span>
+  )
+}
+
+/** Una opción con sus acciones de supervisor; mientras se edita, el formulario en su lugar. */
+function OpcionConGestion({ g, o, grande, inline, children }) {
+  const ctx = useContext(GestionCtx)
+  if (!ctx) return children
+  if (ctx.editando === o.id) return <EditorOpcion g={g} o={o} inline={inline} />
+  if (inline) return <span className="inline-flex items-center gap-0.5">{children}<AccionesOpcion g={g} o={o} grande={grande} /></span>
+  return (
+    <div className="flex items-center gap-1">
+      <div className="flex-1 min-w-0">{children}</div>
+      <AccionesOpcion g={g} o={o} grande={grande} />
+    </div>
+  )
+}
+
 /** Opciones de un grupo de Extras en la toma de orden: precio editable y "+ Agregar extra". */
 function OpcionesExtras({ g, sel, onToggle, disabled, grande }) {
   return (
     <div className="space-y-1.5">
-      {g.opciones.map((o) => <FilaExtra key={o.id} g={g} o={o} sel={sel} onToggle={onToggle} disabled={disabled} grande={grande} />)}
+      {g.opciones.map((o) => (
+        <OpcionConGestion key={o.id} g={g} o={o} grande={grande}>
+          <FilaExtra g={g} o={o} sel={sel} onToggle={onToggle} disabled={disabled} grande={grande} />
+        </OpcionConGestion>
+      ))}
       {!disabled && <AgregarExtra g={g} sel={sel} onToggle={onToggle} />}
     </div>
   )
@@ -281,9 +417,18 @@ function OpcionesExtras({ g, sel, onToggle, disabled, grande }) {
  * `sel` {grupoId: [opcionId]} (un id repetido = otra pieza), `onToggle(grupo, opcionId, accion)`
  * (accion: 'toggle' | 'mas' | 'menos'; quien lo usa aplica `cambiarSel`), `nota(grupo, opcion)`
  * texto chico opcional junto a la opción (ej. "lo más pedido"), `disabled` (solo lectura),
- * `editable` (punto de venta: en los grupos de Extras el precio se cambia y se agregan extras).
+ * `editable` (punto de venta: en los grupos de Extras el precio se cambia y se agregan extras),
+ * `gestion` (solo supervisor: 'catalogo' o 'linea', ver GestionCtx).
  */
-export default function GruposModificadores({ grupos, sel, onToggle, nota, disabled = false, editable = false }) {
+export default function GruposModificadores({ grupos, sel, onToggle, nota, disabled = false, editable = false, gestion = null }) {
+  return (
+    <GestionProvider gestion={disabled ? null : gestion} sel={sel} onToggle={onToggle}>
+      <Acordeon grupos={grupos} sel={sel} onToggle={onToggle} nota={nota} disabled={disabled} editable={editable} />
+    </GestionProvider>
+  )
+}
+
+function Acordeon({ grupos, sel, onToggle, nota, disabled, editable }) {
   const [abierto, setAbierto] = useState(null)
 
   function elegir(g, opId) {
@@ -325,12 +470,13 @@ export default function GruposModificadores({ grupos, sel, onToggle, nota, disab
             {open && (
               <div id={panelId} className="px-3 pb-3 pt-1 space-y-1.5 border-t border-[#ECE9E2]">
                 {editable && g.esExtras ? <OpcionesExtras g={g} sel={sel} onToggle={onToggle} disabled={disabled} /> : g.opciones.map((o) => {
-                  if (repite) return <FilaRepetible key={o.id} g={g} o={o} sel={sel} onToggle={onToggle} nota={nota} disabled={disabled} />
+                  if (repite) return <OpcionConGestion key={o.id} g={g} o={o}><FilaRepetible g={g} o={o} sel={sel} onToggle={onToggle} nota={nota} disabled={disabled} /></OpcionConGestion>
                   const on = (sel[g.id] ?? []).includes(o.id)
                   const extra = nota?.(g, o)
                   const bloqueada = !on && lleno(g, sel)
                   return (
-                    <button key={o.id} type="button" aria-pressed={on} disabled={disabled || bloqueada} onClick={() => elegir(g, o.id)}
+                    <OpcionConGestion key={o.id} g={g} o={o}>
+                    <button type="button" aria-pressed={on} disabled={disabled || bloqueada} onClick={() => elegir(g, o.id)}
                       title={bloqueada ? `Máximo ${maxDe(g)}: quita una para elegir otra` : undefined}
                       className={`w-full min-h-[44px] flex items-center gap-3 rounded-lg border px-3 py-2 text-left disabled:opacity-60 ${on ? 'border-purple-600 bg-purple-50' : 'border-[#E4E1DA] hover:border-gray-400'}`}>
                       <span aria-hidden="true" className={`w-5 h-5 shrink-0 flex items-center justify-center text-xs font-bold ${g.tipo === 'UNICO' ? 'rounded-full' : 'rounded'} ${on ? 'bg-purple-600 text-white' : 'border border-gray-400'}`}>{on ? '✓' : ''}</span>
@@ -340,6 +486,7 @@ export default function GruposModificadores({ grupos, sel, onToggle, nota, disab
                       </span>
                       {Number(o.precioExtra) > 0 && <span className="text-sm font-semibold text-gray-600">+{fmt(o.precioExtra)}</span>}
                     </button>
+                    </OpcionConGestion>
                   )
                 })}
               </div>
@@ -356,8 +503,9 @@ export default function GruposModificadores({ grupos, sel, onToggle, nota, disab
  * opciones como botones grandes de un toque — el mesero elige sin abrir ni cerrar nada.
  * Mismas props que GruposModificadores.
  */
-export function GruposModificadoresAbiertos({ grupos, sel, onToggle, nota, disabled = false, editable = false }) {
+export function GruposModificadoresAbiertos({ grupos, sel, onToggle, nota, disabled = false, editable = false, gestion = null }) {
   return (
+    <GestionProvider gestion={disabled ? null : gestion} sel={sel} onToggle={onToggle}>
     <div className="space-y-4">
       {grupos.map((g) => {
         const piezas = (sel[g.id] ?? []).length
@@ -378,7 +526,11 @@ export function GruposModificadoresAbiertos({ grupos, sel, onToggle, nota, disab
               <OpcionesExtras g={g} sel={sel} onToggle={onToggle} disabled={disabled} grande />
             ) : repite ? (
               <div className="space-y-1.5">
-                {g.opciones.map((o) => <FilaRepetible key={o.id} g={g} o={o} sel={sel} onToggle={onToggle} nota={nota} disabled={disabled} grande />)}
+                {g.opciones.map((o) => (
+                  <OpcionConGestion key={o.id} g={g} o={o} grande>
+                    <FilaRepetible g={g} o={o} sel={sel} onToggle={onToggle} nota={nota} disabled={disabled} grande />
+                  </OpcionConGestion>
+                ))}
               </div>
             ) : (
               <div className="flex flex-wrap gap-2">
@@ -387,12 +539,14 @@ export function GruposModificadoresAbiertos({ grupos, sel, onToggle, nota, disab
                   const extra = nota?.(g, o)
                   const bloqueada = !on && lleno(g, sel)
                   return (
-                    <button key={o.id} type="button" aria-pressed={on} disabled={bloqueada} onClick={() => onToggle(g, o.id, 'toggle')}
+                    <OpcionConGestion key={o.id} g={g} o={o} grande inline>
+                    <button type="button" aria-pressed={on} disabled={bloqueada} onClick={() => onToggle(g, o.id, 'toggle')}
                       title={bloqueada ? `Máximo ${maxDe(g)}: quita una para elegir otra` : undefined}
                       className={`min-h-[44px] px-4 rounded-full text-sm font-bold border disabled:opacity-50 ${on ? 'border-2 border-purple-600 bg-purple-50 text-purple-800' : 'border-[#D9D5CC] bg-white text-gray-700'}`}>
                       {o.nombre}{Number(o.precioExtra) > 0 ? ` +${fmt(o.precioExtra)}` : ''}
                       {extra && <span className="ml-1.5 text-[11px] font-semibold text-gray-600">{extra}</span>}
                     </button>
+                    </OpcionConGestion>
                   )
                 })}
               </div>
@@ -401,5 +555,6 @@ export function GruposModificadoresAbiertos({ grupos, sel, onToggle, nota, disab
         )
       })}
     </div>
+    </GestionProvider>
   )
 }

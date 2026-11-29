@@ -21,5 +21,11 @@ export const deleteModificadorGrupo = (id) => api.delete(`/modificador-grupos/${
 /** Grupo de Extras: cambiar el precio de un extra desde la toma de orden (se guarda en el platillo). */
 export const cambiarPrecioExtra = (opcionId, precioExtra) => api.patch(`/modificador-opciones/${opcionId}/precio`, { precioExtra })
 
+/** Supervisor, al tomar la orden: nombre y precio nuevos de una opción ({ nombre, precioExtra }); se guarda en el platillo. */
+export const editarOpcionVenta = (opcionId, data) => api.patch(`/modificador-opciones/${opcionId}`, data)
+
+/** Supervisor, al tomar la orden: quita la opción del platillo (ya no se ofrece). */
+export const quitarOpcionVenta = (opcionId) => api.delete(`/modificador-opciones/${opcionId}`)
+
 /** Grupo de Extras: agregar un extra nuevo ({ nombre, precioExtra }) desde la toma de orden. */
 export const agregarExtra = (grupoId, data) => api.post(`/modificador-grupos/${grupoId}/extras`, data)

@@ -12,6 +12,7 @@ import { leerPorEnviar, guardarPorEnviar } from '../../utils/porEnviar'
 import OpcionesSheet, { gruposActivos } from './OpcionesSheet'
 import { BotonLocal, alternarLocal, useConsumoLocal } from '../../utils/consumoLocal'
 import { PrecioPlatillo, precioDe, guardarPrecioPlatillo, conPrecioNuevo, usePreciosPlatillo, useAlCambiarPrecio, usePuedeCambiarPrecio } from '../../utils/precioPlatillo'
+import { useAlCambiarOpcion, conOpcionCambiada } from '../../utils/extrasEditables'
 
 const fmt = (n) => new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(n ?? 0)
 
@@ -57,6 +58,12 @@ export default function PedirPanel({ order, mesasUnidas = [], onCambio, onEnviad
       if (!x || x.precioBase == null) return a
       return { ...a, [productoId]: { ...x, unitario: Math.round((x.unitario - x.precioBase + precio) * 100) / 100, precioBase: precio } }
     })
+  })
+  // Supervisor editó o quitó una opción: lo "por enviar" y "igual que el anterior" se ajustan.
+  useAlCambiarOpcion((c) => {
+    setComanda((x) => conOpcionCambiada(x, c))
+    setAnteriores((a) => Object.fromEntries(Object.entries(a)
+      .map(([k, v]) => [k, conOpcionCambiada(v, c, { ids: 'ids', precio: 'unitario' })])))
   })
   const [opciones, setOpciones] = useState(null) // producto en OpcionesSheet
   const [verComanda, setVerComanda] = useState(false)
