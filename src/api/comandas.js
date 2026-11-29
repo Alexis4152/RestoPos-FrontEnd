@@ -7,7 +7,8 @@ import api from './axios'
  */
 export const crearComanda = (ordenId, detalleIds) => api.post(`/orders/${ordenId}/comandas`, { detalleIds })
 export const getComandasPendientes = () => api.get('/comandas/pendientes')
-export const tomarComanda = (id) => api.post(`/comandas/${id}/tomar`)
+/** `ancho`: papel de la impresora donde saldrá (58 u 80 mm). */
+export const tomarComanda = (id, ancho = 58) => api.post(`/comandas/${id}/tomar`, null, { params: { ancho } })
 export const liberarComanda = (id) => api.post(`/comandas/${id}/liberar`)
 
 /** Envios a cocina de una orden (para elegir cual reimprimir). */

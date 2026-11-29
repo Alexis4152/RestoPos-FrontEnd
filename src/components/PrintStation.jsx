@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { getComandasPendientes, tomarComanda, liberarComanda } from '../api/comandas'
-import { isPrintStation, getKitchenPrinterName, sendRaw } from '../utils/printer'
+import { isPrintStation, getKitchenPrinterName, getAnchoPapel, getAnchoPapelCocina, sendRaw } from '../utils/printer'
 
 const CADA_MS = 4000
 
@@ -51,7 +51,8 @@ export default function PrintStation() {
         const r = await getComandasPendientes()
         for (const c of r.data.data ?? []) {
           if (!vivo) break
-          const t = await tomarComanda(c.id)
+          // La comanda se arma al ancho del papel de la impresora donde va a salir.
+          const t = await tomarComanda(c.id, c.destino === 'COCINA' ? getAnchoPapelCocina() : getAnchoPapel())
           const job = t.data.data
           if (!job?.hex) continue // otra estación ya la tomó
           const impresora = job.destino === 'COCINA' ? (getKitchenPrinterName() || undefined) : undefined

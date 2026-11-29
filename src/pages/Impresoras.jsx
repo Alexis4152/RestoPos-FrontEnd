@@ -4,7 +4,26 @@ import { useNotify } from '../context/NotifyContext'
 import {
   listPrinters, getConfiguredPrinterName, setConfiguredPrinterName,
   getKitchenPrinterName, setKitchenPrinterName, isPrintStation, setPrintStation, printTest,
+  getAnchoPapel, setAnchoPapel, getAnchoPapelCocina, setAnchoPapelCocina,
 } from '../utils/printer'
+
+/** Botones 58 mm / 80 mm para el ancho del papel de una impresora. */
+function AnchoPapel({ valor, onCambio, ayuda }) {
+  return (
+    <div className="mt-3">
+      <span className="block text-sm font-semibold text-gray-800 mb-1">Ancho del papel</span>
+      <div className="flex gap-2">
+        {[58, 80].map((mm) => (
+          <button key={mm} type="button" onClick={() => onCambio(mm)}
+            className={`flex-1 min-h-[40px] rounded-lg border text-sm font-semibold ${valor === mm ? 'border-blue-600 bg-blue-50 text-blue-700' : 'border-gray-200 text-gray-700'}`}>
+            {mm} mm
+          </button>
+        ))}
+      </div>
+      <p className="text-xs text-gray-500 mt-1">{ayuda}</p>
+    </div>
+  )
+}
 import { EstadoEstacion } from '../components/PrintStation'
 
 /**
@@ -25,6 +44,8 @@ export default function Impresoras() {
   const [ticket, setTicket] = useState(getConfiguredPrinterName())
   const [cocina, setCocina] = useState(getKitchenPrinterName())
   const [estacion, setEstacion] = useState(isPrintStation())
+  const [anchoPapel, setAnchoPapelState] = useState(getAnchoPapel())
+  const [anchoCocina, setAnchoCocina] = useState(getAnchoPapelCocina())
   const [probando, setProbando] = useState('')
 
   function cargar() {
@@ -37,6 +58,8 @@ export default function Impresoras() {
 
   function guardar() {
     setConfiguredPrinterName(ticket)
+    setAnchoPapel(anchoPapel)
+    setAnchoPapelCocina(cocina ? anchoCocina : null)
     setKitchenPrinterName(cocina)
     setPrintStation(estacion)
     notify('Impresoras guardadas en esta computadora', 'success')
@@ -88,6 +111,8 @@ export default function Impresoras() {
           <p className="text-xs text-gray-500 mt-1">
             Cuentas y tickets{aCocina ? '.' : ', y también las comandas (esta tienda no envía a cocina: las órdenes salen aquí).'}
           </p>
+          <AnchoPapel valor={anchoPapel} onCambio={setAnchoPapelState}
+            ayuda={`Los tickets se acomodan a este ancho (80 mm: renglones más largos y logo más grande)${cocina ? '.' : '; también las comandas, que salen en esta impresora.'}`} />
         </div>
 
         <div>
@@ -103,6 +128,9 @@ export default function Impresoras() {
               ? 'Aquí salen las comandas de "Enviar a cocina". Normalmente es una impresora de red que está en la cocina.'
               : 'Esta tienda no tiene "Enviar a cocina" activo: por ahora no se usa.'}
           </p>
+          {cocina && aCocina && (
+            <AnchoPapel valor={anchoCocina} onCambio={setAnchoCocina} ayuda="La comanda de cocina se acomoda a este ancho." />
+          )}
         </div>
 
         <label className="flex items-start gap-3 border-t border-gray-100 pt-4 cursor-pointer">
