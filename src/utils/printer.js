@@ -103,6 +103,27 @@ export function getAnchoPapel() {
   try { return localStorage.getItem(PAPER_KEY) === '80' ? 80 : 58 } catch { return 58 }
 }
 
+const PAPER_KITCHEN_KEY = 'pos_escpos_ancho_papel_cocina'
+
+/**
+ * Ancho del papel de la impresora de cocina (58 u 80 mm). Sin impresora de cocina propia (sale en
+ * la de tickets) o sin elegirlo, es el mismo de la impresora de tickets.
+ */
+export function getAnchoPapelCocina() {
+  try {
+    const v = localStorage.getItem(PAPER_KITCHEN_KEY)
+    if (getKitchenPrinterName() && (v === '80' || v === '58')) return Number(v)
+  } catch { /* sin localStorage */ }
+  return getAnchoPapel()
+}
+
+export function setAnchoPapelCocina(mm) {
+  try {
+    if (Number(mm) === 80 || Number(mm) === 58) localStorage.setItem(PAPER_KITCHEN_KEY, String(mm))
+    else localStorage.removeItem(PAPER_KITCHEN_KEY)
+  } catch { /* sin localStorage: no se recuerda */ }
+}
+
 export function setAnchoPapel(mm) {
   try {
     if (Number(mm) === 80) localStorage.setItem(PAPER_KEY, '80')
