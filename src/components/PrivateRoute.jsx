@@ -54,7 +54,7 @@ export default function PrivateRoute({ children, section, adminOnly, platformOnl
       && location.pathname !== '/select-tienda' && location.pathname !== '/mail-config') {
     return <Navigate to="/select-tienda" replace />
   }
-  if (platformOnly && !isPlatformActor) return <Navigate to="/" replace />
+  if (platformOnly && !isPlatformActor) return <Navigate to={landingPath(user)} replace />
   if (section) {
     const required = Array.isArray(section) ? section : [section]
     // Sin la sección pedida: a su pantalla de inicio (no siempre "/", que también podría
@@ -64,8 +64,9 @@ export default function PrivateRoute({ children, section, adminOnly, platformOnl
       return home === location.pathname ? <p className="p-8 text-gray-400">Sin acceso a esta sección.</p> : <Navigate to={home} replace />
     }
   }
-  if (adminOnly && !isAdmin) return <Navigate to="/" replace />
-  if (superAdminOnly && !isSuperAdmin) return <Navigate to="/" replace />
+  // A su pantalla de inicio, no a "/" a secas (sin Inicio, "/" también lo rebota).
+  if (adminOnly && !isAdmin) return <Navigate to={landingPath(user)} replace />
+  if (superAdminOnly && !isSuperAdmin) return <Navigate to={landingPath(user)} replace />
   return children
 }
 
