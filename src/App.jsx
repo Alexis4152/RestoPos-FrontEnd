@@ -24,6 +24,7 @@ import CashCuts from './pages/CashCuts'
 import Sales from './pages/Sales'
 import Users from './pages/Users'
 import Roles from './pages/Roles'
+import Auditoria from './pages/Auditoria'
 import Categories from './pages/Categories'
 import Appearance from './pages/Appearance'
 import StoreInfo from './pages/StoreInfo'
@@ -95,6 +96,8 @@ function AppRoutes() {
                 <Route path="/web-config" element={<PrivateRoute adminOnly><WebConfig /></PrivateRoute>} />
                 <Route path="/cash-cut-schedule" element={<PrivateRoute superAdminOnly><CashCutSchedule /></PrivateRoute>} />
                 <Route path="/mail-config" element={<PrivateRoute superAdminOnly><MailSettings /></PrivateRoute>} />
+                {/* Auditoría: solo supervisor y super admin, de la tienda que tienen elegida. */}
+                <Route path="/auditoria" element={<PrivateRoute platformOnly><Auditoria /></PrivateRoute>} />
                 <Route path="*" element={<Navigate to="/" replace />} />
               </Routes>
             </Layout>
