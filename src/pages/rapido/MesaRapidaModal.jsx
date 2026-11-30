@@ -122,8 +122,14 @@ export default function MesaRapidaModal({ ordenId, modo: modoInicial, onCerrar, 
               <p className="text-3xl font-extrabold">{fmt(cobro.total)}</p>
               {cobro.cambio > 0 && <p className="text-2xl font-extrabold">Cambio: {fmt(cobro.cambio)}</p>}
               {cobro.porEntregar && <p className="text-sm text-gray-700">Falta entregar: cocina lo sigue viendo y la orden se cierra al entregarlo.</p>}
+              {/* Los recibos de cada cuenta cobrada (por comensal o personalizada pueden ser varias). */}
+              {(cobro.cuentaIds ?? [cobro.cuentaId]).map((cid, _, todas) => (
+                <div key={cid} className="space-y-1 text-left">
+                  {todas.length > 1 && <p className="text-xs font-bold text-gray-600">Cuenta C-{cid}</p>}
+                  <BotonesRecibo cuentaId={cid} />
+                </div>
+              ))}
               <div className="flex flex-wrap gap-2 justify-center pt-2">
-                <BotonesRecibo cuentaId={cobro.cuentaId} />
                 {cobro.porEntregar && (
                   <button type="button" className="btn-secondary min-h-[44px]" disabled={entregando} onClick={yaSeEntrego}>{entregando ? '...' : 'Ya se entregó'}</button>
                 )}

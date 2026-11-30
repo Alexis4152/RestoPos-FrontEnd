@@ -72,7 +72,7 @@ const clavePorEnviar = (l) => [l.productoId, l.comensalId ?? '', [...(l.opcionId
 export default function OrderDetail() {
   const { id } = useParams()
   const navigate = useNavigate()
-  const { user, isAdmin, isMesero, hasSection } = useAuth()
+  const { user, isAdmin, hasSection } = useAuth()
   const { rapido } = useModoToma()
   const volver = useVolver()
   const { notify, confirmDialog } = useNotify()
@@ -1322,9 +1322,12 @@ export default function OrderDetail() {
                     )}
                     {c.estado === 'PENDIENTE' && puedeImprimir && <BotonesRecibo cuentaId={c.id} />}
                     {/* Con un abono no se cancela: primero un admin cancela el pago, con motivo. */}
-                    {c.estado === 'PENDIENTE' && Number(c.totalPagado) === 0 && (isAdmin || isMesero) && (
+                    {/* Cancelar una cuenta sin pagos: cajero, admin, supervisor y super admin (el mesero no). */}
+                    {c.estado === 'PENDIENTE' && Number(c.totalPagado) === 0 && (isAdmin || user?.role === 'CAJERO' || user?.role === 'SUPERVISOR' || user?.role === 'SUPER_ADMIN') && (
                       <button type="button" className="btn-secondary w-full min-h-[40px] text-red-700" onClick={() => handleCancelAccount(c)}>Cancelar cuenta</button>
                     )}
+                    {/* Ya pagada: se puede volver a imprimir cada recibo por separado (cliente / negocio). */}
+                    {c.estado === 'PAGADA' && puedeImprimir && <BotonesRecibo cuentaId={c.id} />}
                     {c.estado === 'PAGADA' && (
                       <button type="button" className="btn-secondary w-full min-h-[40px]" onClick={() => handleViewTicket(c)}>Ver ticket</button>
                     )}

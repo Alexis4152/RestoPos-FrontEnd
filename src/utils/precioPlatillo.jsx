@@ -6,7 +6,7 @@ import { useNotify } from '../context/NotifyContext'
 const fmt = (n) => new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(n ?? 0)
 
 /**
- * Precio del platillo editable al tomar la orden (solo supervisor). Se guarda en el catálogo al
+ * Precio del platillo editable al tomar la orden (admin, supervisor y super admin). Se guarda en el catálogo al
  * momento, sin confirmación (igual que el precio de un extra). Aquí se recuerda en esta sesión
  * para que se vea de inmediato aunque el platillo venga de una lista cargada antes, y se avisa
  * para que lo que está "por enviar" de ese platillo tome el precio nuevo.
@@ -29,10 +29,10 @@ export function precioDe(p) {
   return precios.has(p.id) ? precios.get(p.id) : Number(p.price ?? 0)
 }
 
-/** ¿Este usuario puede cambiar precios al tomar la orden? Solo supervisor (y super admin). */
+/** ¿Este usuario puede cambiar precios al tomar la orden? Admin, supervisor y super admin. */
 export function usePuedeCambiarPrecio() {
   const { user } = useAuth()
-  return user?.role === 'SUPERVISOR' || user?.role === 'SUPER_ADMIN'
+  return user?.role === 'ADMIN' || user?.role === 'SUPERVISOR' || user?.role === 'SUPER_ADMIN'
 }
 
 /** Llama a `fn(productoId, precio)` cada vez que se cambia el precio de un platillo. */

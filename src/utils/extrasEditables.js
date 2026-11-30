@@ -61,10 +61,10 @@ export async function guardarNuevoExtra(grupoId, nombre, precio) {
 
 // ── Supervisor: editar o quitar cualquier opción del platillo al tomar la orden ──────────
 
-/** ¿Este usuario puede editar o quitar opciones del platillo al tomar la orden? Solo supervisor. */
+/** ¿Este usuario puede editar o quitar opciones del platillo al tomar la orden? Admin, supervisor y super admin. */
 export function usePuedeEditarOpciones() {
   const { user } = useAuth()
-  return user?.role === 'SUPERVISOR'
+  return user?.role === 'ADMIN' || user?.role === 'SUPERVISOR' || user?.role === 'SUPER_ADMIN'
 }
 
 /**

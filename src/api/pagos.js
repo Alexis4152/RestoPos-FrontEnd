@@ -3,6 +3,12 @@ import api from './axios'
 /** Registra un pago sobre una cuenta (uno por método, para armar un pago mixto). */
 export const createPayment = (accountId, data) => api.post(`/accounts/${accountId}/payments`, data)
 
+/**
+ * Pago mixto: `pagos` = dos pagos con métodos distintos que juntos cubren TODA la cuenta. Se
+ * registran juntos o ninguno (si uno falla, no queda la cuenta a medias).
+ */
+export const createPaymentMixto = (accountId, pagos) => api.post(`/accounts/${accountId}/payments/mixto`, { pagos })
+
 /** Cancela un pago ya registrado (solo con su corte abierto y la orden sin cerrar). */
 export const cancelPayment = (id, motivo) => api.post(`/payments/${id}/cancel`, { motivo })
 
