@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { cancelPayment, correctPaymentMethod, refundPayment, verifyTransfer } from '../api/pagos'
+import { cancelPayment, refundPayment, verifyTransfer } from '../api/pagos'
 import { useAuth } from '../context/AuthContext'
 import { useNotify } from '../context/NotifyContext'
 import IconButton from './IconButton'
@@ -15,19 +15,19 @@ const VERIFICACION = {
 /**
  * Pagos de una cuenta y lo que un admin o supervisor puede hacer con cada uno. Qué acción se
  * ofrece depende de si el dinero todavía se puede deshacer (mismas reglas que PagoService):
- *   - Cancelar: corte abierto y orden sin cerrar.
- *   - Corregir método: corte abierto y sin devoluciones.
+ *   - Cancelar: corte abierto y orden sin cerrar (si se capturó mal el método, se cancela y se cobra bien).
  *   - Devolver: cuando ya no se puede cancelar (orden cerrada o corte cerrado).
  *
  * @param {{ cuenta: object, ordenCerrada: boolean, onCambio: () => void }} props
  */
 export default function PagosCuenta({ cuenta, ordenCerrada, onCambio }) {
-  const { isAdmin } = useAuth()
+  const { hasAction } = useAuth()
+  const puedeCancelar = hasAction('CASH_CUTS', 'CANCELAR_PAGO')
+  const puedeDevolver = hasAction('CASH_CUTS', 'DEVOLVER_PAGO')
+  const puedeVerificar = hasAction('SALES', 'VERIFICAR')
   const { notify } = useNotify()
-  const [accion, setAccion] = useState(null) // { tipo: 'cancelar'|'corregir'|'devolver', pago }
+  const [accion, setAccion] = useState(null) // { tipo: 'cancelar'|'devolver', pago }
   const [motivo, setMotivo] = useState('')
-  const [metodo, setMetodo] = useState('CASH')
-  const [referencia, setReferencia] = useState('')
   const [monto, setMonto] = useState('')
   const [busy, setBusy] = useState(false)
 
@@ -38,8 +38,6 @@ export default function PagosCuenta({ cuenta, ordenCerrada, onCambio }) {
   function abrir(tipo, pago) {
     setAccion({ tipo, pago })
     setMotivo('')
-    setReferencia('')
-    setMetodo(pago.metodo === 'CASH' ? 'CARD' : 'CASH')
     setMonto((Number(pago.monto) - devueltoDe(pago)).toFixed(2))
   }
 
@@ -59,14 +57,10 @@ export default function PagosCuenta({ cuenta, ordenCerrada, onCambio }) {
     e.preventDefault()
     const { tipo, pago } = accion
     if (tipo === 'cancelar') return ejecutar(() => cancelPayment(pago.id, motivo.trim()), 'Pago cancelado')
-    if (tipo === 'corregir') {
-      return ejecutar(() => correctPaymentMethod(pago.id, { metodo, referencia: referencia.trim() || undefined, motivo: motivo.trim() }), 'Método corregido')
-    }
     return ejecutar(() => refundPayment(pago.id, { monto: Number(monto), motivo: motivo.trim() }), 'Devolución registrada')
   }
 
   const faltaDato = motivo.trim().length < 3
-    || (accion?.tipo === 'corregir' && metodo === 'TRANSFER' && !referencia.trim())
     || (accion?.tipo === 'devolver' && !(Number(monto) > 0))
 
   return (
@@ -93,12 +87,11 @@ export default function PagosCuenta({ cuenta, ordenCerrada, onCambio }) {
                 {p.verificadaPor && <span className="text-gray-600"> · {p.verificadaPor}</span>}
               </p>
             )}
-            {isAdmin && vigente && (
+            {vigente && (puedeCancelar || puedeDevolver || puedeVerificar) && (
               <div className="mt-1.5 flex flex-wrap gap-1.5">
-                {!ordenCerrada && corteAbierto && <IconButton icon="xCirculo" label="Cancelar pago" variant="danger" onClick={() => abrir('cancelar', p)} />}
-                {corteAbierto && devuelto === 0 && <IconButton icon="lapiz" label="Corregir método de pago" variant="primary" onClick={() => abrir('corregir', p)} />}
-                {(ordenCerrada || !corteAbierto) && devuelto < Number(p.monto) && <IconButton icon="deshacer" label="Devolver dinero" variant="warning" onClick={() => abrir('devolver', p)} />}
-                {(p.verificacion === 'POR_VERIFICAR' || p.verificacion === 'NO_RECIBIDA') && (
+                {puedeCancelar && !ordenCerrada && corteAbierto && <IconButton icon="xCirculo" label="Cancelar pago" variant="danger" onClick={() => abrir('cancelar', p)} />}
+                {puedeDevolver && (ordenCerrada || !corteAbierto) && devuelto < Number(p.monto) && <IconButton icon="deshacer" label="Devolver dinero" variant="warning" onClick={() => abrir('devolver', p)} />}
+                {puedeVerificar && (p.verificacion === 'POR_VERIFICAR' || p.verificacion === 'NO_RECIBIDA') && (
                   <>
                     <IconButton icon="checkCirculo" label="Sí llegó la transferencia" variant="success" disabled={busy} onClick={() => ejecutar(() => verifyTransfer(p.id, 'VERIFICADA'), 'Transferencia verificada')} />
                     {p.verificacion === 'POR_VERIFICAR' && <IconButton icon="alerta" label="No llegó la transferencia" variant="danger" disabled={busy} onClick={() => ejecutar(() => verifyTransfer(p.id, 'NO_RECIBIDA'), 'Marcada como no recibida')} />}
@@ -114,18 +107,8 @@ export default function PagosCuenta({ cuenta, ordenCerrada, onCambio }) {
         <form onSubmit={confirmar} className="rounded-xl border border-[#E4E1DA] bg-white p-3 space-y-2 text-sm">
           <p className="font-bold">
             {accion.tipo === 'cancelar' ? `Cancelar pago de ${fmt(accion.pago.monto)}`
-              : accion.tipo === 'corregir' ? `Corregir método (ahora ${METODOS[accion.pago.metodo]})` : `Devolver dinero (${METODOS[accion.pago.metodo]})`}
+              : `Devolver dinero (${METODOS[accion.pago.metodo]})`}
           </p>
-          {accion.tipo === 'corregir' && (
-            <>
-              <select className="input" aria-label="Método correcto" value={metodo} onChange={(e) => setMetodo(e.target.value)}>
-                {Object.entries(METODOS).filter(([k]) => k !== accion.pago.metodo).map(([k, label]) => <option key={k} value={k}>{label}</option>)}
-              </select>
-              {metodo === 'TRANSFER' && (
-                <input className="input" maxLength={100} placeholder="Referencia o folio (obligatoria)" aria-label="Referencia" value={referencia} onChange={(e) => setReferencia(e.target.value)} />
-              )}
-            </>
-          )}
           {accion.tipo === 'devolver' && (
             <>
               <input className="input" type="number" min="0.01" step="0.01" aria-label="Monto a devolver" value={monto} onChange={(e) => setMonto(e.target.value)} />

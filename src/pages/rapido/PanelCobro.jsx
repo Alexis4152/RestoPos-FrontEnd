@@ -57,8 +57,7 @@ export default function PanelCobro({ monto, conPropina = true, topePropina = 50,
   const cambio = usaEfectivo ? r2(recibidoNum - efectivo) : 0
   const faltaEfectivo = usaEfectivo && recibidoNum < efectivo - 0.001
   const necesitaRef = metodo === 'TRANSFER' || (mixto && segundo === 'TRANSFER')
-  const faltaRef = necesitaRef && !referencia.trim()
-  const listo = total > 0 && !busy && !propinaInvalida && !errorMixto && !faltaEfectivo && !faltaRef
+  const listo = total > 0 && !busy && !propinaInvalida && !errorMixto && !faltaEfectivo
 
   function cobrar() {
     if (!listo) return
@@ -175,7 +174,7 @@ export default function PanelCobro({ monto, conPropina = true, topePropina = 50,
 
       {necesitaRef && (
         <div>
-          <label htmlFor="ref-transfer" className="text-sm font-semibold text-gray-600">Referencia o folio de la transferencia (obligatoria)</label>
+          <label htmlFor="ref-transfer" className="text-sm font-semibold text-gray-600">Referencia o folio de la transferencia (opcional)</label>
           <input id="ref-transfer" className="input" maxLength={100} value={referencia} onChange={(e) => setReferencia(e.target.value)} />
           <p className="text-xs text-gray-600 mt-1">Queda por verificar hasta que un administrador confirme que llegó al banco.</p>
         </div>

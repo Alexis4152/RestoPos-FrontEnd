@@ -29,10 +29,10 @@ export function precioDe(p) {
   return precios.has(p.id) ? precios.get(p.id) : Number(p.price ?? 0)
 }
 
-/** ¿Este usuario puede cambiar precios al tomar la orden? Admin, supervisor y super admin. */
+/** ¿Este usuario puede cambiar precios al tomar la orden? Acción "Cambiar precio del platillo". */
 export function usePuedeCambiarPrecio() {
-  const { user } = useAuth()
-  return user?.role === 'ADMIN' || user?.role === 'SUPERVISOR' || user?.role === 'SUPER_ADMIN'
+  const { hasAction } = useAuth()
+  return hasAction('ORDERS', 'PRECIO')
 }
 
 /** Llama a `fn(productoId, precio)` cada vez que se cambia el precio de un platillo. */

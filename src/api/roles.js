@@ -15,13 +15,6 @@ export const getRoles = () => api.get('/roles')
 export const getRole = (id) => api.get(`/roles/${id}`)
 
 /**
- * Crea un nuevo rol.
- * @param {Object} data Datos del rol (ej. nombre, lista de códigos de `AppSection`).
- * @returns {Promise} Respuesta de axios con el rol creado.
- */
-export const createRole = (data) => api.post('/roles', data)
-
-/**
  * Actualiza un rol existente (ej. sus secciones/permisos habilitados).
  * @param {number|string} id Id del rol.
  * @param {Object} data Datos a actualizar.

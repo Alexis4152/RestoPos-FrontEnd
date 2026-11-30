@@ -72,7 +72,7 @@ const clavePorEnviar = (l) => [l.productoId, l.comensalId ?? '', [...(l.opcionId
 export default function OrderDetail() {
   const { id } = useParams()
   const navigate = useNavigate()
-  const { user, isAdmin, hasSection } = useAuth()
+  const { user, isAdmin, hasAction } = useAuth()
   const { rapido } = useModoToma()
   const volver = useVolver()
   const { notify, confirmDialog } = useNotify()
@@ -222,7 +222,7 @@ export default function OrderDetail() {
   useEffect(() => { getCategories().then((r) => setCategories(r.data.data ?? [])) }, [])
   // Silencioso a propósito: "no hay corte abierto" es un estado normal, no un error.
   // Cobrar = tener la sección CASH_CUTS (cajero/admin). El mesero solo genera e imprime la cuenta.
-  const puedeCobrar = hasSection('CASH_CUTS')
+  const puedeCobrar = hasAction('CASH_CUTS', 'COBRAR')
   // "Enviar a cocina" (impresora de cocina) o "Crear orden" (impresora de tickets): por tienda, lo define el SUPER_ADMIN.
   const aCocina = user?.tienda?.enviarACocina !== false
   // Quién imprime la cuenta por pagar lo define el SUPER_ADMIN por tienda (cajero, mesero o
@@ -834,7 +834,7 @@ export default function OrderDetail() {
     e.preventDefault()
     if (payMontoMissing || payMontoExceedsLimit || payMontoExceedsSaldo || payCashAmountMissing
       || payRecibidoExceedsLimit || payDigitalEmailMissing || payEmailTooLong || payEmailInvalid
-      || payPropinaValorInvalid || payReferenciaMissing) return
+      || payPropinaValorInvalid) return
     if (!(await confirmDialog(`¿Deseas registrar este pago por ${fmt(payMontoNum)}?`, { confirmText: 'Registrar pago', danger: false }))) return
     setLoading(true)
     try {
@@ -915,7 +915,6 @@ export default function OrderDetail() {
     ? payRecibidoNum - payMontoNum
     : null
   const payCashAmountMissing = payMetodo === 'CASH' && (payChange === null || payChange < 0)
-  const payReferenciaMissing = payMetodo === 'TRANSFER' && !payReferencia.trim()
   const payMontoMissing = payMontoNum == null || payMontoNum <= 0
   // Mismo límite que Pago.monto/recibido en el backend (NUMERIC(12,2), ver PagoRequest).
   const payMontoExceedsLimit = payMontoNum != null && payMontoNum > 9999999999.99
@@ -1322,8 +1321,8 @@ export default function OrderDetail() {
                     )}
                     {c.estado === 'PENDIENTE' && puedeImprimir && <BotonesRecibo cuentaId={c.id} />}
                     {/* Con un abono no se cancela: primero un admin cancela el pago, con motivo. */}
-                    {/* Cancelar una cuenta sin pagos: cajero, admin, supervisor y super admin (el mesero no). */}
-                    {c.estado === 'PENDIENTE' && Number(c.totalPagado) === 0 && (isAdmin || user?.role === 'CAJERO' || user?.role === 'SUPERVISOR' || user?.role === 'SUPER_ADMIN') && (
+                    {/* Cancelar una cuenta sin pagos: acción "Cancelar cuenta" (Roles y permisos). */}
+                    {c.estado === 'PENDIENTE' && Number(c.totalPagado) === 0 && hasAction('ORDERS', 'CANCELAR_CUENTA') && (
                       <button type="button" className="btn-secondary w-full min-h-[40px] text-red-700" onClick={() => handleCancelAccount(c)}>Cancelar cuenta</button>
                     )}
                     {/* Ya pagada: se puede volver a imprimir cada recibo por separado (cliente / negocio). */}
@@ -2229,7 +2228,7 @@ export default function OrderDetail() {
                   {payMetodo !== 'CASH' && (
                     <div>
                       <label htmlFor="pay-referencia" className="text-xs font-medium text-gray-600">
-                        {payMetodo === 'TRANSFER' ? 'Referencia o folio de la transferencia (obligatoria)' : 'Número de voucher (opcional)'}
+                        {payMetodo === 'TRANSFER' ? 'Referencia o folio de la transferencia (opcional)' : 'Número de voucher (opcional)'}
                       </label>
                       <input id="pay-referencia" className="input mt-1" maxLength={100} value={payReferencia} onChange={(e) => setPayReferencia(e.target.value)} />
                       {payMetodo === 'TRANSFER' && <p className="text-xs text-gray-600 mt-1">Queda por verificar hasta que un administrador confirme que llegó al banco.</p>}

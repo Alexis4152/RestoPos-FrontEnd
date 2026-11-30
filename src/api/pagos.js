@@ -12,9 +12,6 @@ export const createPaymentMixto = (accountId, pagos) => api.post(`/accounts/${ac
 /** Cancela un pago ya registrado (solo con su corte abierto y la orden sin cerrar). */
 export const cancelPayment = (id, motivo) => api.post(`/payments/${id}/cancel`, { motivo })
 
-/** Corrige el método de un pago mal capturado (solo con su corte abierto). */
-export const correctPaymentMethod = (id, data) => api.post(`/payments/${id}/metodo`, data)
-
 /** Devuelve dinero de un pago que ya no se puede cancelar: `{ monto, motivo }`. */
 export const refundPayment = (id, data) => api.post(`/payments/${id}/devolver`, data)
 

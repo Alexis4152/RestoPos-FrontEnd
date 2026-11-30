@@ -66,6 +66,7 @@ export function AuthProvider({ children }) {
               ...parsed,
               role: fresh.role?.name ?? parsed.role,
               sections: fresh.role?.sections ?? parsed.sections,
+              actionGrants: fresh.role?.actionGrants ?? parsed.actionGrants,
               tienda: fresh.tienda ?? parsed.tienda,
               mustChangePassword: !!fresh.mustChangePassword,
             }
@@ -141,6 +142,12 @@ export function AuthProvider({ children }) {
   const isMesero = user?.role === 'MESERO'
   /** Indica si el usuario en sesión tiene habilitada la `AppSection` con el código dado (RBAC). */
   const hasSection = (code) => !!user?.sections?.includes(code)
+  /**
+   * ¿Puede hacer esta acción dentro del módulo? (Roles y permisos: `"MODULO:ACCION"`). Super
+   * admin y supervisor siempre pueden. El backend lo vuelve a revisar en cada petición.
+   */
+  const hasAction = (section, action) => isPlatformActor
+    || (hasSection(section) && !!user?.actionGrants?.includes(`${section}:${action}`))
 
   // Actualiza campos de user.tienda en memoria + localStorage al instante, sin
   // recargar ni volver a loguear. Usado por Apariencia (color) y Datos de la
@@ -213,7 +220,7 @@ export function AuthProvider({ children }) {
   return (
     <AuthContext.Provider value={{
       user, login, logout, isAdmin, isSuperAdmin, isSupervisor, isPlatformActor, isMesero,
-      hasSection, loading, patchTienda, selectTienda, clearSelectedTienda, clearMustChangePassword,
+      hasSection, hasAction, loading, patchTienda, selectTienda, clearSelectedTienda, clearMustChangePassword,
     }}>
       {children}
     </AuthContext.Provider>

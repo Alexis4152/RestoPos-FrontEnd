@@ -48,14 +48,15 @@ export default function Sales() {
   const [pageData, setPageData] = useState({ content: [], totalElements: 0, totalPages: 0 })
   const [detail, setDetail] = useState(null)
   const [printingId, setPrintingId] = useState(null)
-  const { isAdmin } = useAuth()
+  const { hasAction } = useAuth()
+  const puedeVerificar = hasAction('SALES', 'VERIFICAR')
   const [porVerificar, setPorVerificar] = useState([])
 
   function cargarPorVerificar() {
-    if (!isAdmin) return
+    if (!puedeVerificar) return
     getTransfersToVerify().then((r) => setPorVerificar(r.data.data ?? [])).catch(() => setPorVerificar([]))
   }
-  useEffect(() => { cargarPorVerificar() }, [isAdmin])
+  useEffect(() => { cargarPorVerificar() }, [puedeVerificar])
 
   async function verificar(id, resultado) {
     try {

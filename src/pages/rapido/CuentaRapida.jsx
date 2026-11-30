@@ -83,8 +83,8 @@ export function CobroExitoso({ cobro }) {
 export default function CuentaRapida({ order, cuentas, vistaDetallada, onCambio, onCobrada }) {
   const { notify } = useNotify()
   // Cobrar = sección CASH_CUTS (cajero/admin). El mesero imprime la cuenta y el cliente paga en caja.
-  const { user, hasSection, isAdmin } = useAuth()
-  const puedeCobrar = hasSection('CASH_CUTS')
+  const { user, hasAction, isAdmin } = useAuth()
+  const puedeCobrar = hasAction('CASH_CUTS', 'COBRAR')
   // Quién imprime la cuenta por pagar lo define el SUPER_ADMIN por tienda (ver utils/imprimeCuenta).
   const puedeImprimir = puedeImprimirCuenta(user, puedeCobrar, isAdmin)
   // Tope de propina de la tienda ("Datos de la tienda"), 50% por default; el backend lo vuelve a validar.
