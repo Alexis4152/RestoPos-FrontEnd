@@ -3,8 +3,11 @@ import { Link } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { getComandasPendientes, tomarComanda, liberarComanda } from '../api/comandas'
 import { isPrintStation, getKitchenPrinterName, getAnchoPapel, getAnchoPapelCocina, sendRaw } from '../utils/printer'
+import { useLiveRefresh } from '../utils/liveEvents'
 
-const CADA_MS = 4000
+// Las comandas llegan al momento por el aviso en tiempo real ("comanda", ver liveEvents.js); esta
+// revisión es solo un respaldo por si el aviso se pierde (conexión caída sin que se note).
+const RESPALDO_MS = 30000
 
 // Estado compartido de la estación ({ activa, error, impresas }): PrintStation lo actualiza y
 // EstadoEstacion lo muestra donde se cobra — así no hace falta una pastilla flotante encima
@@ -21,8 +24,8 @@ const leer = () => estado
 /**
  * Estación de impresión de comandas. Corre en segundo plano (montada en Layout, sin nada
  * visible) SOLO en la computadora marcada como estación (Configuración → Impresoras),
- * normalmente la de caja con QZ Tray: cada pocos segundos revisa si hay comandas nuevas de su
- * tienda, toma cada una (el backend garantiza que dos estaciones nunca impriman la misma) y la
+ * normalmente la de caja con QZ Tray: en cuanto el servidor avisa que hay una comanda nueva
+ * (en tiempo real; además revisa cada 30 s por si un aviso se pierde), toma cada una (el backend garantiza que dos estaciones nunca impriman la misma) y la
  * imprime — en la impresora de cocina si la tienda tiene "Enviar a cocina", o en la de tickets
  * si no. Si falla, la devuelve a la cola para reintentar. Su estado se ve en EstadoEstacion.
  */
@@ -30,6 +33,9 @@ export default function PrintStation() {
   const { user } = useAuth()
   const [activa, setActiva] = useState(isPrintStation())
   const ocupado = useRef(false)
+  // Si llega un aviso mientras se está imprimiendo, se vuelve a revisar al terminar.
+  const otraVez = useRef(false)
+  const revisarRef = useRef(() => {})
 
   useEffect(() => {
     const onCambio = () => setActiva(isPrintStation())
@@ -45,8 +51,10 @@ export default function PrintStation() {
     let vivo = true
 
     async function revisar() {
-      if (ocupado.current) return
+      if (!vivo) return
+      if (ocupado.current) { otraVez.current = true; return }
       ocupado.current = true
+      otraVez.current = false
       try {
         const r = await getComandasPendientes()
         for (const c of r.data.data ?? []) {
@@ -69,13 +77,18 @@ export default function PrintStation() {
         if (err.response?.status !== 401) publicar({ error: err.response?.data?.message ?? err.message ?? 'Sin conexión con el servidor' })
       } finally {
         ocupado.current = false
+        if (otraVez.current && vivo) revisar()
       }
     }
 
+    revisarRef.current = revisar
     revisar()
-    const t = setInterval(revisar, CADA_MS)
-    return () => { vivo = false; clearInterval(t) }
+    const t = setInterval(revisar, RESPALDO_MS)
+    return () => { vivo = false; revisarRef.current = () => {}; clearInterval(t) }
   }, [activa, tiendaId])
+
+  // Comanda nueva en la tienda (o reconexión del aviso en vivo): a imprimir al momento.
+  useLiveRefresh(() => revisarRef.current(), { filtro: (e) => e.name === 'comanda', activo: activa && !!tiendaId })
 
   return null
 }
