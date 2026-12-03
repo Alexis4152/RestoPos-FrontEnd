@@ -16,12 +16,12 @@ export const esEnvioGratis = (item) => !!item?.cargoExtra && Number(item.subtota
  */
 export function puedeCambiarEnvio(order, item) {
   return !!item?.cargoExtra && item.estado !== 'CANCELADO' && Number(item.cantidadFacturada ?? 0) === 0
-    && order?.tipoEntrega === 'DOMICILIO' && order?.origen !== 'WEB'
+    && ['DOMICILIO', 'PARA_LLEVAR'].includes(order?.tipoEntrega) && order?.origen !== 'WEB'
     && !['PAGADA', 'CANCELADA'].includes(order?.estado)
 }
 
 /**
- * Botón "Cambiar envío" de la línea de envío: elige otro de los costos de envío de la tienda o
+ * Botón "Cambiar envío" de la línea de envío (a domicilio, o para llevar con envío): elige otro de los costos de envío de la tienda o
  * lo deja gratis. En la cuenta y en el ticket sale "Envío a domicilio (Zona norte)" o
  * "Envío a domicilio GRATIS". Queda en la auditoría.
  */

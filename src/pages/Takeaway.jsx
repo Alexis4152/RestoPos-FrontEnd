@@ -129,8 +129,8 @@ export default function Takeaway() {
     getCostosEnvio().then((r) => {
       const activos = (r.data.data ?? []).filter((c) => c.activo !== false)
       setCostosEnvio(activos)
-      // Viene elegido el predeterminado.
-      setCostoEnvioId((activos.find((c) => c.predeterminado) ?? activos[0])?.id ?? null)
+      // Se abre en "Para llevar": sin envío hasta que lo elijan (a domicilio pone el predeterminado).
+      setCostoEnvioId(null)
     }).catch(() => { setCostosEnvio([]); setCostoEnvioId(null) })
     setShowNewModal(true)
   }
@@ -207,12 +207,36 @@ export default function Takeaway() {
         clienteId: clienteId || undefined,
         clienteDirectorioId: directorioId || undefined,
         ...(t.direccion ? direccionPayload(direccion) : {}),
-        costoEnvioId: t.key === 'DOMICILIO' ? costoEnvioId ?? undefined : undefined,
+        costoEnvioId: t.key === 'DOMICILIO' || t.key === 'PARA_LLEVAR' ? costoEnvioId ?? undefined : undefined,
       })
       navigate(`/orders/${res.data.data.id}`)
     } catch (err) {
       notify(err.response?.data?.message ?? 'Error al abrir la orden')
     } finally { setLoading(false) }
+  }
+
+  // Costo de envío predeterminado (el que viene elegido a domicilio).
+  const envioPredId = (costosEnvio.find((c) => c.predeterminado) ?? costosEnvio[0])?.id ?? null
+
+  /** Botones para elegir el costo de envío; `opcional` agrega "Sin envío" (para llevar). */
+  function selectorEnvio(opcional) {
+    const opciones = [...(opcional ? [{ id: null, nombre: 'Sin envío', costo: 0 }] : []), ...costosEnvio]
+    return (
+      <fieldset>
+        <legend className="text-xs font-medium text-gray-600 mb-1.5">
+          Costo de envío {opcional ? '(opcional, se agrega a la orden)' : '(se agrega a la orden)'}
+        </legend>
+        <div className="flex flex-wrap gap-2">
+          {opciones.map((c) => (
+            <button key={c.id ?? 'sin'} type="button" aria-pressed={costoEnvioId === c.id} onClick={() => setCostoEnvioId(c.id)}
+              className={`min-h-[52px] min-w-[104px] rounded-xl border-2 px-3 py-1.5 text-left ${costoEnvioId === c.id ? 'border-purple-600 bg-purple-50' : 'border-[#E4E1DA] hover:bg-gray-50'}`}>
+              <span className="block text-sm font-bold">{c.nombre}</span>
+              <span className="block text-xs text-gray-600 tabular-nums">{c.id == null ? '—' : fmt(c.costo)}</span>
+            </button>
+          ))}
+        </div>
+      </fieldset>
+    )
   }
 
   const filtroActual = FILTROS.find((f) => f.key === filtro) ?? FILTROS[0]
@@ -332,7 +356,7 @@ export default function Takeaway() {
                     const sinEnvio = op.key === 'DOMICILIO' && costosEnvio.length === 0
                     return (
                       <button key={op.key} type="button" aria-pressed={tipo === op.key} disabled={sinEnvio}
-                        onClick={() => { setTipo(op.key); setFieldErrors({}) }}
+                        onClick={() => { setTipo(op.key); setFieldErrors({}); setCostoEnvioId(op.key === 'DOMICILIO' ? envioPredId : null) }}
                         className={`min-h-[56px] rounded-xl border-2 px-3 py-2 text-left disabled:opacity-50 disabled:cursor-not-allowed ${tipo === op.key ? 'border-purple-600 bg-purple-50' : 'border-[#E4E1DA] hover:bg-gray-50'}`}>
                         <span className="block text-sm font-bold">{op.label}</span>
                         <span className="block text-[11px] text-gray-600">
@@ -356,6 +380,8 @@ export default function Takeaway() {
                 )}
                 {fieldErrors.clienteNombre && <p className="text-red-600 text-xs mt-1">{fieldErrors.clienteNombre}</p>}
               </div>
+              {/* Para llevar: envío opcional ("Sin envío" viene elegido). */}
+              {tipo === 'PARA_LLEVAR' && costosEnvio.length > 0 && selectorEnvio(true)}
               {tipo === 'COMER_AQUI' && (
                 <ElegirMesa mesas={mesas} zonaSel={zonaSel} setZonaSel={setZonaSel} mesaId={mesaId}
                   onMesa={(id) => { setMesaId(id); setFieldErrors((f) => ({ ...f, mesa: '' })) }} error={fieldErrors.mesa} />
@@ -375,18 +401,7 @@ export default function Takeaway() {
                 <>
                   <CamposDireccion value={direccion} errors={fieldErrors} idPrefix="pos-dir"
                     onChange={(p) => { setDireccion((d) => ({ ...d, ...p })); setFieldErrors((f) => ({ ...f, ...Object.fromEntries(Object.keys(p).map((k) => [k, ''])) })) }} />
-                  <fieldset>
-                    <legend className="text-xs font-medium text-gray-600 mb-1.5">Costo de envío (se agrega a la orden)</legend>
-                    <div className="flex flex-wrap gap-2">
-                      {costosEnvio.map((c) => (
-                        <button key={c.id} type="button" aria-pressed={costoEnvioId === c.id} onClick={() => setCostoEnvioId(c.id)}
-                          className={`min-h-[52px] min-w-[104px] rounded-xl border-2 px-3 py-1.5 text-left ${costoEnvioId === c.id ? 'border-purple-600 bg-purple-50' : 'border-[#E4E1DA] hover:bg-gray-50'}`}>
-                          <span className="block text-sm font-bold">{c.nombre}</span>
-                          <span className="block text-xs text-gray-600 tabular-nums">{fmt(c.costo)}</span>
-                        </button>
-                      ))}
-                    </div>
-                  </fieldset>
+                  {selectorEnvio(false)}
                 </>
               )}
               {/* Al final, después de todos los datos del pedido. */}
