@@ -238,7 +238,8 @@ export default function OrderDetail() {
       ? searchProducts({ q: productQuery, categoryId: categoria, size: 60, paraOrdenar: true })
       : productCat === 'fav'
         ? getFavoriteProducts({ paraOrdenar: true })
-        : getTopSellingProducts({ categoryId: categoria, limit: 24, paraOrdenar: true })
+        // Con categoría elegida, TODOS sus productos (no solo los más vendidos); en "Todos", los 24 más pedidos.
+        : getTopSellingProducts({ categoryId: categoria, limit: categoria ? 500 : 24, paraOrdenar: true })
     // Además del 86'd manual (disponible), se excluyen los productos cuya categoría no esté
     // disponible EN ESTE MOMENTO (ver Category#isAvailableNow en el backend, ya viene
     // calculado en cada producto como category.availableNow) — ej. items de "Desayuno" fuera

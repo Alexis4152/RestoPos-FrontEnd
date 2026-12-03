@@ -97,7 +97,8 @@ export default function PedirPanel({ order, mesasUnidas = [], onCambio, onEnviad
         ? searchProducts({ q: q.trim(), categoryId: categoria, size: 60, paraOrdenar: true })
         : cat === 'fav'
           ? getFavoriteProducts({ paraOrdenar: true })
-          : getTopSellingProducts({ categoryId: categoria, limit: cat ? 60 : 24, paraOrdenar: true })
+          // Con categoría elegida, TODOS sus productos (no solo los más vendidos); en "Todos", los 24 más pedidos.
+          : getTopSellingProducts({ categoryId: categoria, limit: cat ? 500 : 24, paraOrdenar: true })
       pedir.then((r) => setProductos((r.data.data ?? []).filter((p) => p.disponible !== false && p.isActive !== false && p.category?.availableNow !== false)))
         .catch(() => setProductos([]))
     }, q ? 250 : 0)

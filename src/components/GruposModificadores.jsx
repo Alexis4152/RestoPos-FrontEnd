@@ -117,14 +117,18 @@ function FilaRepetible({ g, o, sel, onToggle, nota, disabled, grande }) {
   const n = vecesDe(sel, g, o.id)
   const extra = nota?.(g, o)
   return (
-    <div className={`flex items-center gap-3 rounded-lg border px-3 py-1.5 ${n > 0 ? 'border-purple-600 bg-purple-50' : 'border-[#E4E1DA]'}`}>
-      <span className="flex-1 min-w-0 text-sm font-semibold text-gray-800">
-        {o.nombre}
-        {Number(o.precioExtra) > 0 && <span className="ml-1.5 text-gray-600">+{fmt(o.precioExtra)}</span>}
-        {extra && <span className="ml-1.5 text-[11px] font-semibold text-gray-600">{extra}</span>}
+    // Nombre y precio en renglones separados: en un panel angosto (con ✎ 🗑 a un lado) el precio
+    // en el mismo renglón no cabía y se encimaba con el botón −.
+    <div className={`flex items-center gap-2 rounded-lg border px-3 py-1.5 ${n > 0 ? 'border-purple-600 bg-purple-50' : 'border-[#E4E1DA]'}`}>
+      <span className="flex-1 min-w-0 text-sm font-semibold text-gray-800 break-words">
+        <span className="block">{o.nombre}</span>
+        {Number(o.precioExtra) > 0 && <span className="block text-xs text-gray-600">+{fmt(o.precioExtra)}</span>}
+        {extra && <span className="block text-[11px] font-semibold text-gray-600">{extra}</span>}
       </span>
       <Contador g={g} o={o} sel={sel} onToggle={onToggle} disabled={disabled} grande={grande} />
-      <span className="w-16 text-right text-sm font-bold text-gray-700">{n > 0 && Number(o.precioExtra) > 0 ? fmt(n * Number(o.precioExtra)) : ''}</span>
+      {n > 0 && Number(o.precioExtra) > 0 && (
+        <span className="shrink-0 text-right text-sm font-bold text-gray-700">{fmt(n * Number(o.precioExtra))}</span>
+      )}
     </div>
   )
 }
