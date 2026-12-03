@@ -35,6 +35,9 @@ export const cancelOrderItem = (orderId, itemId, motivo) =>
 /** Envío gratis (true) o con su costo (false) en un pedido a domicilio del punto de venta. */
 export const setEnvioGratis = (orderId, gratis) => api.put(`/orders/${orderId}/envio-gratis`, { gratis })
 
+/** Cambia el envío de un pedido a domicilio: { costoEnvioId } para otro costo de envío, o { gratis: true }. */
+export const setEnvioOrden = (orderId, data) => api.put(`/orders/${orderId}/envio`, data)
+
 /** Marca como entregado todo lo que falte: con eso se cierra una orden ya pagada. */
 export const deliverAllItems = (orderId) => api.post(`/orders/${orderId}/entregar-todo`)
 

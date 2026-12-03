@@ -18,7 +18,7 @@ import EditarLineaSheet from './EditarLineaSheet'
 import { textoMods } from '../../components/GruposModificadores'
 import OpcionesMesa from './OpcionesMesa'
 import ReimprimirComanda from '../../components/ReimprimirComanda'
-import EnvioGratisButton, { esEnvioGratis, puedeCambiarEnvio } from '../../components/EnvioGratisButton'
+import CambiarEnvio, { puedeCambiarEnvio } from '../../components/CambiarEnvio'
 // Personas sentadas: los comensales que de verdad tiene la orden (al instante al agregar,
 // quitar o unir mesas); el contador guardado solo es respaldo.
 const personasDe = (order) => order.comensales?.length ?? order.numeroComensales ?? 0
@@ -185,9 +185,9 @@ export default function OrdenRapida() {
           {envio && (
             <section className="bg-white border border-[#E4E1DA] rounded-2xl p-4 flex flex-wrap items-center gap-3">
               <span className="w-2.5 h-2.5 rounded-full bg-gray-400" aria-hidden="true" />
-              <span className="flex-1 min-w-[140px] text-sm font-bold">{esEnvioGratis(envio) ? 'Envío a domicilio · gratis' : 'Envío a domicilio'}</span>
+              <span className="flex-1 min-w-[140px] text-sm font-bold">{envio.productoNombre}</span>
               <span className="text-sm font-bold">{fmt(envio.subtotal)}</span>
-              {puedeCambiarEnvio(order, envio) && <EnvioGratisButton ordenId={order.id} item={envio} onCambio={load} />}
+              {puedeCambiarEnvio(order, envio) && <CambiarEnvio order={order} item={envio} onCambio={load} />}
             </section>
           )}
           {items.length > 0 && <div className="flex justify-center"><ReimprimirComanda ordenId={order.id} /></div>}

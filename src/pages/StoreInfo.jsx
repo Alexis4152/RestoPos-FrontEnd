@@ -5,6 +5,7 @@ import { MODOS_IMPRIME_CUENTA } from '../utils/imprimeCuenta'
 import { useNotify } from '../context/NotifyContext'
 import defaultLogo from '../assets/logo.png'
 import { resolveMediaUrl } from '../utils/media'
+import CostosEnvioCard from '../components/CostosEnvioCard'
 
 // Mismo límite que TiendaLogoService en el backend (ver ese archivo) — validarlo aquí
 // también evita el viaje redondo al servidor solo para enterarse de que pesa de más.
@@ -74,7 +75,6 @@ export default function StoreInfo() {
         estado: info.estado || '',
         redesSociales: info.redesSociales || '',
         notasAdicionales: info.notasAdicionales || '',
-        costoEnvioDomicilio: info.costoEnvioDomicilio != null ? String(info.costoEnvioDomicilio) : '',
         blindCashCount: info.tienda?.blindCashCount ?? false,
         modoToma: info.tienda?.modoToma ?? 'DETALLADO',
         propinaMaxPorcentaje: String(info.tienda?.propinaMaxPorcentaje ?? 50),
@@ -107,10 +107,6 @@ export default function StoreInfo() {
         errors[f.key] = `${f.label} no puede tener más de ${f.maxLength} caracteres`
       }
     }
-    const envio = String(form.costoEnvioDomicilio ?? '').trim()
-    if (envio && (isNaN(Number(envio)) || Number(envio) < 0)) {
-      errors.costoEnvioDomicilio = 'Debe ser un monto válido (0 o mayor)'
-    }
     const montoLocal = Number(String(form.consumoLocalMonto ?? '').trim())
     if (!Number.isFinite(montoLocal) || montoLocal < 0 || montoLocal > 9999) {
       errors.consumoLocalMonto = 'Pon un monto válido, de $0 a $9,999'
@@ -130,7 +126,7 @@ export default function StoreInfo() {
     setError('')
     setMessage('')
     try {
-      await updateTiendaInfo(tiendaId, { ...form, costoEnvioDomicilio: envio ? Number(envio) : null, propinaMaxPorcentaje: tope,
+      await updateTiendaInfo(tiendaId, { ...form, propinaMaxPorcentaje: tope,
         consumoLocalActivo: !!form.consumoLocalActivo, consumoLocalMonto: montoLocal })
       patchTienda({ name: form.name, blindCashCount: !!form.blindCashCount, modoToma: form.modoToma, propinaMaxPorcentaje: tope,
         consumoLocalActivo: !!form.consumoLocalActivo, consumoLocalMonto: montoLocal })
@@ -249,21 +245,6 @@ export default function StoreInfo() {
         </div>
 
         <div className="border-t border-gray-100 pt-4">
-          <p className="text-sm font-semibold text-gray-800 mb-2">🛵 Servicio a domicilio</p>
-          <label className="block text-sm font-medium text-gray-700 mb-1">Costo de envío a domicilio</label>
-          <div className="relative max-w-xs">
-            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400">$</span>
-            <input type="number" min="0" step="0.01" className="input !pl-7" placeholder="0.00"
-              value={form.costoEnvioDomicilio}
-              onChange={(e) => setForm({ ...form, costoEnvioDomicilio: e.target.value })} />
-          </div>
-          <p className="text-xs text-gray-400 mt-1">
-            Se suma a las órdenes para llevar marcadas como "Envío a domicilio". Déjalo vacío o en 0 si no cobras envío.
-          </p>
-          {fieldErrors.costoEnvioDomicilio && <p className="text-red-600 text-xs mt-1">{fieldErrors.costoEnvioDomicilio}</p>}
-        </div>
-
-        <div className="border-t border-gray-100 pt-4">
           <p className="text-sm font-semibold text-gray-800 mb-2">Consumo local</p>
           <label className="flex items-start gap-3 cursor-pointer">
             <input type="checkbox" className="mt-1 w-4 h-4" checked={!!form.consumoLocalActivo}
@@ -354,6 +335,9 @@ export default function StoreInfo() {
           {saving ? 'Guardando...' : 'Guardar datos'}
         </button>
       </form>
+
+      {/* Fuera del formulario: cada cambio de la lista se guarda al momento. */}
+      <CostosEnvioCard />
 
       {isSuperAdmin && <ImprimeCuentaCard />}
       {isSuperAdmin && <EnviarCocinaCard />}

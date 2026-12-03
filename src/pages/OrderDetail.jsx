@@ -39,7 +39,7 @@ import SelectorModoToma from '../components/SelectorModoToma'
 import { recibirDineroEntrega } from '../api/deliveries'
 import IconButton from '../components/IconButton'
 import ReimprimirComanda from '../components/ReimprimirComanda'
-import EnvioGratisButton, { puedeCambiarEnvio } from '../components/EnvioGratisButton'
+import CambiarEnvio, { puedeCambiarEnvio } from '../components/CambiarEnvio'
 
 import ModalCloseButton from '../components/ModalCloseButton'
 const fmt = (n) => new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(n ?? 0)
@@ -1212,7 +1212,7 @@ export default function OrderDetail() {
                             <Icon name="editar" className="w-4 h-4" />
                           </button>
                         )}
-                        {puedeCambiarEnvio(order, item) && <EnvioGratisButton ordenId={order.id} item={item} onCambio={load} />}
+                        {puedeCambiarEnvio(order, item) && <CambiarEnvio order={order} item={item} onCambio={load} />}
                         {item.estado !== 'CANCELADO' && Number(item.cantidadFacturada) === 0 && (
                           <button type="button" aria-label={`Cancelar ${item.productoNombre}`} onClick={() => handleCancelItem(item)}
                             className="w-9 h-9 rounded-lg text-red-700 hover:bg-red-50 flex items-center justify-center">

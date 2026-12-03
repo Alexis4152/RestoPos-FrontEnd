@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react'
 import SelectorMesero from '../components/SelectorMesero'
 import { etiquetaEntrega, etiquetaCobro } from '../components/EntregaSeguimiento'
 import { useNavigate } from 'react-router-dom'
-import { getTakeawayOrders, openOrder, getDeliveryFee, acceptWebOrder, rejectWebOrder, cancelOrder } from '../api/ordenes'
+import { getTakeawayOrders, openOrder, acceptWebOrder, rejectWebOrder, cancelOrder } from '../api/ordenes'
+import { getCostosEnvio } from '../api/costosEnvio'
 import { getDeliveriesPorRecibir, recibirDineroEntrega } from '../api/deliveries'
 import { getTables } from '../api/mesas'
 import { nombreMesa } from './rapido/MisMesas'
@@ -83,8 +84,9 @@ export default function Takeaway() {
   const [mesaId, setMesaId] = useState(null)
   const [tipo, setTipo] = useState('PARA_LLEVAR')
   const [fieldErrors, setFieldErrors] = useState({})
-  // Costo de envío configurado por el admin; null = la tienda no cobra envío (no se ofrece la casilla).
-  const [deliveryFee, setDeliveryFee] = useState(null)
+  // Costos de envío activos de la tienda (Datos de la tienda); sin ninguno no se ofrece "A domicilio".
+  const [costosEnvio, setCostosEnvio] = useState([])
+  const [costoEnvioId, setCostoEnvioId] = useState(null)
   const [loading, setLoading] = useState(false)
   const [filtro, setFiltro] = useState('todos')
   const [busyId, setBusyId] = useState(null)
@@ -124,7 +126,12 @@ export default function Takeaway() {
     getTables().then((r) => setMesas((r.data.data ?? []).filter((m) => m.isActive !== false && !m.unidaA))).catch(() => setMesas([]))
     setTipo('PARA_LLEVAR')
     setFieldErrors({})
-    getDeliveryFee().then((r) => setDeliveryFee(r.data.data ?? null)).catch(() => setDeliveryFee(null))
+    getCostosEnvio().then((r) => {
+      const activos = (r.data.data ?? []).filter((c) => c.activo !== false)
+      setCostosEnvio(activos)
+      // Viene elegido el predeterminado.
+      setCostoEnvioId((activos.find((c) => c.predeterminado) ?? activos[0])?.id ?? null)
+    }).catch(() => { setCostosEnvio([]); setCostoEnvioId(null) })
     setShowNewModal(true)
   }
 
@@ -200,6 +207,7 @@ export default function Takeaway() {
         clienteId: clienteId || undefined,
         clienteDirectorioId: directorioId || undefined,
         ...(t.direccion ? direccionPayload(direccion) : {}),
+        costoEnvioId: t.key === 'DOMICILIO' ? costoEnvioId ?? undefined : undefined,
       })
       navigate(`/orders/${res.data.data.id}`)
     } catch (err) {
@@ -321,7 +329,7 @@ export default function Takeaway() {
                 <legend className="text-xs font-medium text-gray-600 mb-1.5">Tipo de pedido</legend>
                 <div className="grid grid-cols-2 gap-2">
                   {TIPOS_PEDIDO.map((op) => {
-                    const sinEnvio = op.key === 'DOMICILIO' && deliveryFee == null
+                    const sinEnvio = op.key === 'DOMICILIO' && costosEnvio.length === 0
                     return (
                       <button key={op.key} type="button" aria-pressed={tipo === op.key} disabled={sinEnvio}
                         onClick={() => { setTipo(op.key); setFieldErrors({}) }}
@@ -367,10 +375,18 @@ export default function Takeaway() {
                 <>
                   <CamposDireccion value={direccion} errors={fieldErrors} idPrefix="pos-dir"
                     onChange={(p) => { setDireccion((d) => ({ ...d, ...p })); setFieldErrors((f) => ({ ...f, ...Object.fromEntries(Object.keys(p).map((k) => [k, ''])) })) }} />
-                  <p className="flex justify-between rounded-lg bg-[#F7F6F2] px-3 py-2 text-sm">
-                    <span className="text-gray-700">Costo de envío (se agrega a la orden)</span>
-                    <span className="font-semibold">{fmt(deliveryFee)}</span>
-                  </p>
+                  <fieldset>
+                    <legend className="text-xs font-medium text-gray-600 mb-1.5">Costo de envío (se agrega a la orden)</legend>
+                    <div className="flex flex-wrap gap-2">
+                      {costosEnvio.map((c) => (
+                        <button key={c.id} type="button" aria-pressed={costoEnvioId === c.id} onClick={() => setCostoEnvioId(c.id)}
+                          className={`min-h-[52px] min-w-[104px] rounded-xl border-2 px-3 py-1.5 text-left ${costoEnvioId === c.id ? 'border-purple-600 bg-purple-50' : 'border-[#E4E1DA] hover:bg-gray-50'}`}>
+                          <span className="block text-sm font-bold">{c.nombre}</span>
+                          <span className="block text-xs text-gray-600 tabular-nums">{fmt(c.costo)}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </fieldset>
                 </>
               )}
               {/* Al final, después de todos los datos del pedido. */}

@@ -42,6 +42,11 @@ const ACCIONES = {
   // Entregas
   TOMAR_ENTREGA: ['Entregas', 'Tomó un pedido'], EN_CAMINO_ENTREGA: ['Entregas', 'Salió a entregar'], SOLTAR_ENTREGA: ['Entregas', 'Soltó un pedido'],
   ENTREGAR_PEDIDO: ['Entregas', 'Entregó un pedido'], RECIBIR_DINERO_ENVIO: ['Entregas', 'Recibió el dinero de un envío'],
+  CAMBIO_ENVIO: ['Entregas', 'Cambió el costo de envío de un pedido'], ENVIO_GRATIS: ['Entregas', 'Dejó un envío gratis'],
+  COBRAR_ENVIO: ['Entregas', 'Volvió a cobrar un envío'],
+  COSTO_ENVIO_CREADO: ['Entregas', 'Agregó un costo de envío'], COSTO_ENVIO_EDITADO: ['Entregas', 'Editó un costo de envío'],
+  COSTO_ENVIO_ACTIVADO: ['Entregas', 'Activó un costo de envío'], COSTO_ENVIO_DESACTIVADO: ['Entregas', 'Desactivó un costo de envío'],
+  COSTO_ENVIO_PREDETERMINADO: ['Entregas', 'Cambió el costo de envío predeterminado'], COSTO_ENVIO_ELIMINADO: ['Entregas', 'Borró un costo de envío'],
   // Plataforma
   ELIMINAR_TIENDA: ['Plataforma', 'Eliminó una tienda'],
 }
