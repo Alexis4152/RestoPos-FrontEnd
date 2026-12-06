@@ -7,6 +7,7 @@ import { AuthScreen, MisPedidos, PerfilCliente, RestablecerScreen, esRepartidorD
 import Deliveries from './Deliveries'
 import OpinionesPublicas from './publicSite/OpinionesPublicas'
 import ArcoCliente from './publicSite/ArcoCliente'
+import { getMyArcoRequests } from '../api/arco'
 import PublicFooter from '../components/PublicFooter'
 import ComprobanteTransferencia, { puedeSubirComprobante } from './publicSite/ComprobanteTransferencia'
 import Reservaciones, { leerCodigosReserva, guardarCodigosReserva, ModalNuevaReserva } from './publicSite/Reservaciones'
@@ -156,6 +157,12 @@ export default function PublicSite() {
     searchParams.delete('ver'); setSearchParams(searchParams, { replace: true })
   }, [])
   const [menuCuenta, setMenuCuenta] = useState(false)
+  // El repartidor ve "Mis solicitudes ARCO" (las de su cuenta del personal) solo si ya hizo alguna.
+  const [repartidorTieneArco, setRepartidorTieneArco] = useState(false)
+  useEffect(() => {
+    if (!staffUser || staffUser.role === 'SUPER_ADMIN') { setRepartidorTieneArco(false); return }
+    getMyArcoRequests().then((r) => setRepartidorTieneArco((r.data.data ?? []).length > 0)).catch(() => {})
+  }, [staffUser?.id])
 
   // Pedidos en seguimiento ([{ id, token }]): cada uno se queda hasta que se entrega o se
   // rechaza Y el cliente cierra su seguimiento — hacer otro pedido no borra los anteriores.
@@ -408,6 +415,9 @@ export default function PublicSite() {
                   )}
                   {esRepartidor && (
                     <button onClick={() => { setTab('entregas'); setMenuCuenta(false) }} className="w-full text-left px-4 py-2 text-sm hover:bg-gray-50">🛵 Mis entregas</button>
+                  )}
+                  {esRepartidor && repartidorTieneArco && (
+                    <a href="/my-arco-requests" className="block w-full text-left px-4 py-2 text-sm hover:bg-gray-50">🛡️ Mis solicitudes ARCO</a>
                   )}
                   <button onClick={cerrarSesion} className="w-full text-left px-4 py-2 text-sm text-red-600 hover:bg-red-50">Cerrar sesión</button>
                 </div>

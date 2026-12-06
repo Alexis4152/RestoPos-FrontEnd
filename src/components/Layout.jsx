@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { getArcoRequestsPendingCount } from '../api/arco'
+import { getArcoRequestsPendingCount, getMyArcoRequests } from '../api/arco'
 import { NavLink, useNavigate, useLocation } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { WEB_ONLY_SECTIONS } from '../config/sections'
@@ -100,6 +100,14 @@ export default function Layout({ children }) {
     if (!isSuperAdmin) return
     getArcoRequestsPendingCount().then((r) => setArcoPendientes(r.data.data ?? 0)).catch(() => {})
   }, [isSuperAdmin, location.pathname])
+  // "Mis solicitudes ARCO": el super admin la ve siempre; de supervisor para abajo solo aparece
+  // cuando ya hizo al menos una solicitud (desde el formulario público /arco, ligada por su correo).
+  const [tieneSolicitudesArco, setTieneSolicitudesArco] = useState(false)
+  useEffect(() => {
+    if (isSuperAdmin) return
+    getMyArcoRequests().then((r) => setTieneSolicitudesArco((r.data.data ?? []).length > 0)).catch(() => {})
+  }, [isSuperAdmin, user?.id])
+  const verMisSolicitudesArco = isSuperAdmin || tieneSolicitudesArco || location.pathname === '/my-arco-requests'
 
   function handleLogout() {
     logout() // borra la sesión local al instante (el aviso al servidor sigue por detrás)
@@ -237,11 +245,13 @@ export default function Layout({ children }) {
               <Icon name="cambiar" className="w-[18px] h-[18px] shrink-0" /> {!isCollapsed && 'Cambiar tienda'}
             </button>
           )}
-          <NavLink to="/my-arco-requests" onClick={onNavigate} title={isCollapsed ? 'Mis solicitudes ARCO' : undefined}
-            className={({ isActive }) => `w-full flex items-center gap-3 min-h-[40px] px-3 rounded-xl text-sm font-semibold ${
-              isActive ? 'bg-purple-50 text-purple-800' : 'text-gray-700 hover:bg-[#EFEDE7]'} ${isCollapsed ? 'justify-center' : ''}`}>
-            <Icon name="documento" className="w-[18px] h-[18px] shrink-0" /> {!isCollapsed && 'Mis solicitudes ARCO'}
-          </NavLink>
+          {verMisSolicitudesArco && (
+            <NavLink to="/my-arco-requests" onClick={onNavigate} title={isCollapsed ? 'Mis solicitudes ARCO' : undefined}
+              className={({ isActive }) => `w-full flex items-center gap-3 min-h-[40px] px-3 rounded-xl text-sm font-semibold ${
+                isActive ? 'bg-purple-50 text-purple-800' : 'text-gray-700 hover:bg-[#EFEDE7]'} ${isCollapsed ? 'justify-center' : ''}`}>
+              <Icon name="documento" className="w-[18px] h-[18px] shrink-0" /> {!isCollapsed && 'Mis solicitudes ARCO'}
+            </NavLink>
+          )}
           <button type="button" onClick={handleLogout} title={isCollapsed ? 'Cerrar sesión' : undefined}
             className={`w-full flex items-center gap-3 min-h-[40px] px-3 rounded-xl text-sm font-semibold text-red-700 hover:bg-red-50 ${isCollapsed ? 'justify-center' : ''}`}>
             <Icon name="salir" className="w-[18px] h-[18px] shrink-0" /> {!isCollapsed && 'Cerrar sesión'}
