@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react'
 import { useNavigate, Link, Navigate, useLocation } from 'react-router-dom'
 import { getPublicMaintenanceWindow } from '../api/maintenance'
-import { scheduledMaintenanceMessage, activeMaintenanceMessage } from '../utils/maintenanceMessages'
+import { scheduledMaintenanceMessage } from '../utils/maintenanceMessages'
 import MaintenanceScreen from '../components/MaintenanceScreen'
 import { useAuth } from '../context/AuthContext'
 import { applyDefaultBrand } from '../utils/theme'
@@ -102,12 +102,11 @@ export default function Login() {
   return (
     <AuthLayout titulo="Inicia sesión" subtitulo="Entra con tu correo y contraseña.">
       <form onSubmit={handleSubmit} className="space-y-5">
-        {maintenanceWindow && (
-          <div role="status" className={`rounded-xl text-sm px-3.5 py-3 border ${maintenanceActive
-            ? 'bg-red-50 border-red-200 text-red-800' : 'bg-amber-50 border-amber-200 text-amber-900'}`}>
-            {maintenanceActive
-              ? `Acceso de administrador: ${activeMaintenanceMessage(maintenanceWindow.endAt)} Solo el super admin puede entrar.`
-              : scheduledMaintenanceMessage(maintenanceWindow.startAt, maintenanceWindow.endAt)}
+        {/* Solo el aviso de una ventana próxima. En curso, quien ve este formulario es el super
+            admin con su enlace (/login?admin): a él no se le muestra leyenda. */}
+        {maintenanceWindow && !maintenanceActive && (
+          <div role="status" className="rounded-xl text-sm px-3.5 py-3 border bg-amber-50 border-amber-200 text-amber-900">
+            {scheduledMaintenanceMessage(maintenanceWindow.startAt, maintenanceWindow.endAt)}
           </div>
         )}
         {error && <AuthAviso>{error}</AuthAviso>}
