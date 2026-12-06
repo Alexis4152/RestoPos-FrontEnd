@@ -8,6 +8,16 @@ import {
 import { useNotify } from '../context/NotifyContext'
 import { scheduledMaintenanceMessage, activeMaintenanceMessage } from '../utils/maintenanceMessages'
 
+/** La hora actual en el formato de `datetime-local` (hora local, "AAAA-MM-DDTHH:mm"), para el `min`. */
+function ahoraLocal() {
+  const d = new Date()
+  d.setSeconds(0, 0)
+  return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16)
+}
+
+/** La más tardía de dos fechas en formato `datetime-local` (comparan bien como texto). */
+const masTarde = (a, b) => (a > b ? a : b)
+
 /**
  * Pantalla "Mantenimiento" (SUPER_ADMIN): programa la ventana de mantenimiento que se ve
  * como aviso en el Login de TODAS las tiendas (es de plataforma, no por tienda — ver
@@ -47,6 +57,14 @@ export default function Maintenance() {
       setError('Elige fecha/hora de inicio y de fin')
       return
     }
+    if (new Date(form.startAt) <= new Date()) {
+      setError('El inicio debe ser posterior a la fecha y hora actual')
+      return
+    }
+    if (new Date(form.endAt) <= new Date(form.startAt)) {
+      setError('El fin estimado debe ser posterior al inicio')
+      return
+    }
     if (!(await confirmDialog(
       'Este aviso va a salir en la pantalla de inicio de sesión de TODAS las tiendas del sistema. ¿Programar esta ventana de mantenimiento?',
       { confirmText: 'Programar' }
@@ -69,6 +87,10 @@ export default function Maintenance() {
     setError('')
     if (!newEndAt) {
       setError('Elige la nueva hora de fin')
+      return
+    }
+    if (new Date(newEndAt) <= new Date() || new Date(newEndAt) <= new Date(current.endAt)) {
+      setError('La nueva hora de fin debe ser posterior a la actual y al fin que ya tiene la ventana')
       return
     }
     if (!(await confirmDialog('¿Prolongar la ventana de mantenimiento en curso hasta esta nueva hora?', { confirmText: 'Prolongar' }))) return
@@ -161,6 +183,7 @@ export default function Maintenance() {
                 <input
                   type="datetime-local" className="input" required
                   value={newEndAt}
+                  min={masTarde(ahoraLocal(), String(current.endAt).slice(0, 16))}
                   onChange={(e) => setNewEndAt(e.target.value)}
                 />
                 <button className="btn-primary whitespace-nowrap" disabled={saving}>Prolongar</button>
@@ -182,6 +205,7 @@ export default function Maintenance() {
               <input
                 type="datetime-local" className="input" required
                 value={form.startAt}
+                min={ahoraLocal()}
                 onChange={(e) => setForm({ ...form, startAt: e.target.value })}
               />
             </div>
@@ -190,6 +214,7 @@ export default function Maintenance() {
               <input
                 type="datetime-local" className="input" required
                 value={form.endAt}
+                min={form.startAt ? masTarde(ahoraLocal(), form.startAt) : ahoraLocal()}
                 onChange={(e) => setForm({ ...form, endAt: e.target.value })}
               />
             </div>
