@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { numOrden } from '../utils/numeroOrden'
 import { getKitchenOrders, getKitchenDeliveredToday } from '../api/kitchen'
 import { updateOrderItemStatus } from '../api/ordenes'
 import { agruparMods } from '../components/GruposModificadores'
@@ -183,7 +184,7 @@ export default function Kitchen() {
                 <div className="flex-1 min-w-0">
                   <p className="text-xl font-extrabold">{orden.mesa ? `Mesa ${orden.mesa.numero}` : [etiquetaTipoPedido(orden), orden.clienteNombre].filter(Boolean).join(' · ')}</p>
                   <p className="text-[13px] text-gray-600 truncate">
-                    {[orden.mesa?.zona?.nombre, orden.mesero?.name, `#${orden.id}`].filter(Boolean).join(' · ')}
+                    {[orden.mesa?.zona?.nombre, orden.mesero?.name, `#${numOrden(orden)}`].filter(Boolean).join(' · ')}
                   </p>
                 </div>
                 {!verEntregados && (

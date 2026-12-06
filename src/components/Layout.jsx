@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { getArcoRequestsPendingCount } from '../api/arco'
 import { NavLink, useNavigate, useLocation } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { WEB_ONLY_SECTIONS } from '../config/sections'
@@ -23,7 +24,7 @@ const navLinkClass = (collapsed) => ({ isActive }) =>
   }`
 
 // Rutas agrupadas bajo el submenú colapsable "Configuración" del sidebar.
-const CONFIG_ROUTES = ['/auditoria', '/users', '/roles', '/categories', '/appearance', '/store-info', '/web-config', '/cash-cut-schedule', '/mail-config', '/impresoras']
+const CONFIG_ROUTES = ['/auditoria', '/users', '/roles', '/categories', '/appearance', '/store-info', '/web-config', '/cash-cut-schedule', '/mail-config', '/impresoras', '/arco-requests', '/maintenance']
 
 /**
  * Grupos del menú principal: cada entrada aparece solo si el usuario tiene su sección
@@ -93,6 +94,12 @@ export default function Layout({ children }) {
   // Drawer del menú en mobile/tablet (< lg), independiente de `collapsed` (solo escritorio).
   const [mobileOpen, setMobileOpen] = useState(false)
   useEscapeKey(() => setMobileOpen(false), !!mobileOpen)
+  // Solicitudes ARCO sin cerrar (solo super admin): se vuelve a contar al cambiar de pantalla.
+  const [arcoPendientes, setArcoPendientes] = useState(0)
+  useEffect(() => {
+    if (!isSuperAdmin) return
+    getArcoRequestsPendingCount().then((r) => setArcoPendientes(r.data.data ?? 0)).catch(() => {})
+  }, [isSuperAdmin, location.pathname])
 
   function handleLogout() {
     logout() // borra la sesión local al instante (el aviso al servidor sigue por detrás)
@@ -136,6 +143,8 @@ export default function Layout({ children }) {
     isSuperAdmin && { to: '/impresoras', label: 'Impresoras' },
     isSuperAdmin && { to: '/cash-cut-schedule', label: 'Cierre automático de cortes' },
     isSuperAdmin && { to: '/mail-config', label: 'Correo del sistema' },
+    isSuperAdmin && { to: '/arco-requests', label: 'Solicitudes ARCO', badge: arcoPendientes },
+    isSuperAdmin && { to: '/maintenance', label: 'Mantenimiento' },
   ].filter(Boolean)
   const configActive = CONFIG_ROUTES.includes(location.pathname)
   const sidebarLogo = resolveMediaUrl(user?.tienda?.logoPath) || defaultLogo
@@ -196,6 +205,10 @@ export default function Layout({ children }) {
                         className={({ isActive }) => `block px-3 py-2 rounded-lg text-sm font-semibold ${
                           isActive ? 'bg-purple-50 text-purple-800' : 'text-gray-600 hover:bg-[#EFEDE7] hover:text-gray-900'}`}>
                         {n.label}
+                        {n.badge > 0 && (
+                          <span className="ml-2 inline-flex min-w-[20px] h-5 px-1.5 items-center justify-center rounded-full bg-red-600 text-white text-[11px] font-bold"
+                            aria-label={`${n.badge} sin atender`}>{n.badge > 99 ? '99+' : n.badge}</span>
+                        )}
                       </NavLink>
                     ))}
                   </div>
@@ -224,6 +237,11 @@ export default function Layout({ children }) {
               <Icon name="cambiar" className="w-[18px] h-[18px] shrink-0" /> {!isCollapsed && 'Cambiar tienda'}
             </button>
           )}
+          <NavLink to="/my-arco-requests" onClick={onNavigate} title={isCollapsed ? 'Mis solicitudes ARCO' : undefined}
+            className={({ isActive }) => `w-full flex items-center gap-3 min-h-[40px] px-3 rounded-xl text-sm font-semibold ${
+              isActive ? 'bg-purple-50 text-purple-800' : 'text-gray-700 hover:bg-[#EFEDE7]'} ${isCollapsed ? 'justify-center' : ''}`}>
+            <Icon name="documento" className="w-[18px] h-[18px] shrink-0" /> {!isCollapsed && 'Mis solicitudes ARCO'}
+          </NavLink>
           <button type="button" onClick={handleLogout} title={isCollapsed ? 'Cerrar sesión' : undefined}
             className={`w-full flex items-center gap-3 min-h-[40px] px-3 rounded-xl text-sm font-semibold text-red-700 hover:bg-red-50 ${isCollapsed ? 'justify-center' : ''}`}>
             <Icon name="salir" className="w-[18px] h-[18px] shrink-0" /> {!isCollapsed && 'Cerrar sesión'}

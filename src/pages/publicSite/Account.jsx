@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { numOrden } from '../../utils/numeroOrden'
 import { loginCliente, registerCliente, getClientePedidos, reviewClientePedido, updateClienteMe, reportClientePedido, olvideContrasenaCliente, restablecerContrasenaCliente, getCuentasParaOpinar, opinarCuentaCliente, getRepetirPedido, uploadComprobanteCliente } from '../../api/publicSite'
 import ComprobanteTransferencia, { puedeSubirComprobante } from './ComprobanteTransferencia'
 import OpinionForm from './OpinionForm'
@@ -41,6 +43,7 @@ function validarCliente(f, { conPassword }) {
     if (f.password.length < 8) e.password = 'Mínimo 8 caracteres'
     else if (f.password.length > 72) e.password = 'Máximo 72 caracteres'
     if (f.confirm !== f.password) e.confirm = 'Las contraseñas no coinciden'
+    if (!f.aceptaTerminos) e.aceptaTerminos = 'Debes aceptar los Términos y el Aviso de privacidad'
   }
   return e
 }
@@ -67,7 +70,7 @@ function Field({ label, error, children }) {
 export function AuthScreen({ slug, tienda, onCliente, onRepartidor, onInvitado, onCancel }) {
   const { login: staffLogin, logout: staffLogout } = useAuth()
   const [modo, setModo] = useState('login')
-  const [form, setForm] = useState({ email: '', password: '', nombre: '', telefono: '', calle: '', colonia: '', codigoPostal: '', confirm: '' })
+  const [form, setForm] = useState({ email: '', password: '', nombre: '', telefono: '', calle: '', colonia: '', codigoPostal: '', confirm: '', aceptaTerminos: false })
   const [errors, setErrors] = useState({})
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
@@ -91,6 +94,7 @@ export function AuthScreen({ slug, tienda, onCliente, onRepartidor, onInvitado, 
       }
       if (esRepartidorDe(u, tienda.tiendaId)) {
         if (u.mustChangePassword) { window.location.href = '/change-password'; return }
+        if (u.mustAcceptLegalTerms) { window.location.href = '/accept-legal-terms'; return }
         onRepartidor()
       } else {
         await staffLogout()
@@ -115,7 +119,7 @@ export function AuthScreen({ slug, tienda, onCliente, onRepartidor, onInvitado, 
     try {
       const res = await registerCliente(slug, {
         nombre: form.nombre.trim(), telefono: form.telefono.trim(), ...direccionPayload(form),
-        email: form.email.trim(), password: form.password,
+        email: form.email.trim(), password: form.password, aceptaTerminos: form.aceptaTerminos,
       })
       onCliente(res.data.data)
     } catch (err) {
@@ -186,6 +190,16 @@ export function AuthScreen({ slug, tienda, onCliente, onRepartidor, onInvitado, 
             <Field label="Confirma tu contraseña *" error={errors.confirm}>
               <PwInput autoComplete="new-password" value={form.confirm} onChange={(e) => set('confirm', e.target.value)} />
             </Field>
+            <div>
+              <label className="flex items-start gap-2 text-sm text-gray-700 cursor-pointer">
+                <input type="checkbox" className="mt-1 w-4 h-4" checked={form.aceptaTerminos} onChange={(e) => set('aceptaTerminos', e.target.checked)} />
+                <span>
+                  Acepto los <Link to="/terminos" target="_blank" className="text-purple-700 font-semibold hover:underline">Términos y condiciones</Link> y
+                  el <Link to="/aviso-de-privacidad" target="_blank" className="text-purple-700 font-semibold hover:underline">Aviso de privacidad</Link> *
+                </span>
+              </label>
+              {errors.aceptaTerminos && <p className="text-xs text-red-600 mt-1">{errors.aceptaTerminos}</p>}
+            </div>
             {error && <p className="text-sm text-red-600 bg-red-50 rounded-lg px-3 py-2">{error}</p>}
             <button disabled={loading} className="w-full rounded-full bg-purple-600 text-white py-3 font-semibold hover:bg-purple-700 disabled:opacity-40">
               {loading ? 'Creando cuenta...' : 'Crear cuenta de cliente'}
@@ -510,7 +524,7 @@ function PedidoTerminado({ slug, token, pedido, abierto, onToggle, onCambio, onS
       <div className="flex items-center hover:bg-gray-50">
       <button type="button" onClick={onToggle} className="flex-1 min-w-0 flex items-center gap-3 pl-4 pr-2 py-3 text-left">
         <div className="flex-1 min-w-0">
-          <p className="text-sm font-semibold">Pedido #{pedido.id} <span className="font-normal text-gray-500">· {fmtFecha(pedido.creadoEn)}</span></p>
+          <p className="text-sm font-semibold">Pedido #{numOrden(pedido)} <span className="font-normal text-gray-500">· {fmtFecha(pedido.creadoEn)}</span></p>
           <p className="text-xs text-gray-500 truncate">{pedido.items.map((it) => `${Number(it.cantidad)}× ${it.nombre}`).join(', ')}</p>
         </div>
         {pedido.puedeReportar && <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-orange-100 text-orange-800 whitespace-nowrap">{pedido.tipoEntrega === 'RECOGER' ? '¿Cómo estuvo?' : '¿Cómo llegó?'}</span>}
@@ -664,7 +678,7 @@ function PedidoHistorial({ slug, tienda, token, pedido, onCambio, onSesionVencid
     <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
-          <p className="font-bold">Pedido #{pedido.id}</p>
+          <p className="font-bold">Pedido #{numOrden(pedido)}</p>
           <p className="text-xs text-gray-500">{fmtFecha(pedido.creadoEn)} · {pedido.tipoEntrega === 'MESA' ? `🍽️ En el restaurante${pedido.mesa ? ` · Mesa ${pedido.mesa}` : ''}` : pedido.tipoEntrega === 'DOMICILIO' ? '🛵 A domicilio' : '🛍️ Para recoger'}</p>
         </div>
         <span className={`text-xs font-bold px-2.5 py-1 rounded-full ${info.cls}`}>{info.label}</span>

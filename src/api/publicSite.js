@@ -150,3 +150,9 @@ export const cancelarPreordenReservacion = (slug, token) =>
 
 /** Opiniones de la tienda (las mejores primero), de 10 en 10. */
 export const getOpinionesPublicas = (slug, pagina = 0) => publicApi.get(`${base(slug)}/opiniones`, { params: { pagina } })
+
+// ── Solicitudes ARCO del cliente registrado (sus propios datos personales) ──
+export const getMisSolicitudesArco = (slug, clienteToken) => publicApi.get(`${base(slug)}/clientes/me/arco`, clienteHeaders(clienteToken))
+export const crearSolicitudArcoCliente = (slug, clienteToken, data) => publicApi.post(`${base(slug)}/clientes/me/arco`, data, clienteHeaders(clienteToken))
+export const responderSolicitudArcoCliente = (slug, clienteToken, id, answer) =>
+  publicApi.post(`${base(slug)}/clientes/me/arco/${id}/answer-info`, { answer }, clienteHeaders(clienteToken))

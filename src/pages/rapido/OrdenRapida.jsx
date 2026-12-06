@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { numOrden } from '../../utils/numeroOrden'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { getOrder, updateOrderItemStatus, cancelOrderItem } from '../../api/ordenes'
 import { getAccountsByOrder } from '../../api/cuentas'
@@ -115,10 +116,10 @@ export default function OrdenRapida() {
         </button>
         <div className="flex-1 min-w-[160px]">
           <h1 className="text-2xl font-extrabold tracking-tight">
-            {esMesa ? nombreMesa([order.mesa.numero, ...mesasUnidas.map((m) => m.numero)].join(' + ')) : `${etiquetaTipoPedido(order)} · ${order.clienteNombre ?? `#${order.id}`}`}
+            {esMesa ? nombreMesa([order.mesa.numero, ...mesasUnidas.map((m) => m.numero)].join(' + ')) : `${etiquetaTipoPedido(order)} · ${order.clienteNombre ?? `#${numOrden(order)}`}`}
           </h1>
           <p className="text-sm text-gray-600">
-            {conPersonas ? `${personasDe(order)} persona${personasDe(order) === 1 ? '' : 's'}` : `Pedido #${order.id}`} · {minutos(order.openedAt)} · {fmt(order.total)}
+            {conPersonas ? `${personasDe(order)} persona${personasDe(order) === 1 ? '' : 's'}` : `Pedido #${numOrden(order)}`} · {minutos(order.openedAt)} · {fmt(order.total)}
           </p>
         </div>
         <OpcionesMesa mesa={order.mesa} ordenId={order.id} onCambio={load} onCerrada={() => volver(esMesa ? '/tables' : '/takeaway')} />

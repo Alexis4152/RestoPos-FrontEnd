@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { numOrden } from '../utils/numeroOrden'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { useNotify } from '../context/NotifyContext'
@@ -122,7 +123,7 @@ export default function NotificationCenter() {
     const out = []
     datos.web.forEach((o) => out.push({
       key: `web-${o.id}`, tipo: 'pedido', accion: true, fecha: o.openedAt,
-      titulo: `Pedido web #${o.id} por aceptar`,
+      titulo: `Pedido web #${numOrden(o)} por aceptar`,
       detalle: [o.clienteNombre, o.tipoEntrega === 'DOMICILIO' ? 'A domicilio' : 'Para recoger', PAGO[o.metodoPago], fmt(o.total)].filter(Boolean).join(' · '),
       acciones: [
         { label: 'Aceptar', primaria: true, run: () => aceptar(o) },
@@ -134,7 +135,7 @@ export default function NotificationCenter() {
       out.push({
         key: `pick-${o.id}-${items.map((i) => i.id).join('.')}`, tipo: 'cocina', accion: true,
         fecha: items.map((i) => i.entregadoCocinaAt).filter(Boolean).sort().pop(),
-        titulo: `${o.mesa ? `Mesa ${o.mesa.numero}` : `Para llevar #${o.id}`}: ${items.length} platillo${items.length === 1 ? '' : 's'} listo${items.length === 1 ? '' : 's'}`,
+        titulo: `${o.mesa ? `Mesa ${o.mesa.numero}` : `Para llevar #${numOrden(o)}`}: ${items.length} platillo${items.length === 1 ? '' : 's'} listo${items.length === 1 ? '' : 's'}`,
         detalle: items.map((i) => `${Number(i.cantidad) > 1 ? `${Number(i.cantidad)}× ` : ''}${i.productoNombre}`).join(', '),
         acciones: [
           { label: o.mesa ? 'Ya los llevé' : 'Ya los entregué', primaria: true, run: () => llevado(o) },
@@ -159,7 +160,7 @@ export default function NotificationCenter() {
     datos.llevar.filter((o) => o.metodoPago === 'TRANSFERENCIA' && o.comprobanteAt && o.estado !== 'PAGADA').forEach((o) => out.push({
       key: `comp-${o.id}-${o.comprobanteAt}`, tipo: 'cobro', accion: true, fecha: o.comprobanteAt,
       titulo: 'Comprobante de transferencia',
-      detalle: `Pedido #${o.id} · ${o.clienteNombre ?? ''}${o.transferenciaIncluyeEnvio === false ? ' · el envío se cobra en efectivo' : ''}`,
+      detalle: `Pedido #${numOrden(o)} · ${o.clienteNombre ?? ''}${o.transferenciaIncluyeEnvio === false ? ' · el envío se cobra en efectivo' : ''}`,
       acciones: [{ label: 'Ver comprobante', primaria: true, run: () => ir(`/orders/${o.id}`) }],
     }))
     datos.reservas.forEach((r) => out.push({
@@ -179,33 +180,33 @@ export default function NotificationCenter() {
     datos.reportes.forEach((o) => out.push({
       key: `rep-${o.id}-${o.reporteAt}`, tipo: 'alerta', accion: false, fecha: o.reporteAt,
       titulo: o.reporteTipo === 'FALTANTE' ? 'Cliente reportó: le faltó algo' : 'Cliente reportó: llegó mal',
-      detalle: `Pedido #${o.id}${o.reporteProductos ? ` · ${o.reporteProductos}` : ''}`,
+      detalle: `Pedido #${numOrden(o)}${o.reporteProductos ? ` · ${o.reporteProductos}` : ''}`,
       acciones: [{ label: 'Ver pedido', run: () => ir(`/orders/${o.id}`) }],
     }))
     // Envíos a domicilio: el repartidor lo tomó, va en camino y lo entregó. No piden acción,
     // pero sí saltan (sonido + aviso emergente) para que la caja sepa en qué va cada pedido.
     datos.tomados.forEach((o) => out.push({
       key: `tom-${o.id}-${o.tomadaAt}`, tipo: 'entrega', accion: false, emergente: true, fecha: o.tomadaAt,
-      titulo: `${o.repartidor?.name ?? 'Un repartidor'} tomó el pedido #${o.id}`,
+      titulo: `${o.repartidor?.name ?? 'Un repartidor'} tomó el pedido #${numOrden(o)}`,
       detalle: [o.clienteNombre, o.direccion].filter(Boolean).join(' · '),
       acciones: [{ label: 'Ver pedido', run: () => ir(`/orders/${o.id}`) }],
     }))
     datos.enCamino.forEach((o) => out.push({
       key: `cam-${o.id}-${o.enCaminoAt}`, tipo: 'entrega', accion: false, emergente: true, fecha: o.enCaminoAt,
-      titulo: `Pedido #${o.id} va en camino`,
+      titulo: `Pedido #${numOrden(o)} va en camino`,
       detalle: [o.repartidor?.name, o.clienteNombre].filter(Boolean).join(' · '),
       acciones: [{ label: 'Ver pedido', run: () => ir(`/orders/${o.id}`) }],
     }))
     // Un repartidor soltó un envío (con su motivo): vuelve a estar disponible para otro.
     datos.soltados.forEach((e) => out.push({
       key: `sol-${e.ordenId}-${e.fecha}`, tipo: 'alerta', accion: false, emergente: true, fecha: e.fecha,
-      titulo: `${e.repartidor ?? 'El repartidor'} soltó el pedido #${e.ordenId}`,
+      titulo: `${e.repartidor ?? 'El repartidor'} soltó el pedido #${e.ordenNumero ?? e.ordenId}`,
       detalle: e.motivo ? `Motivo: ${e.motivo}` : 'Vuelve a estar disponible para otro repartidor',
       acciones: [{ label: 'Ver pedido', run: () => ir(`/orders/${e.ordenId}`) }],
     }))
     datos.entregados.forEach((o) => out.push({
       key: `ent-${o.id}`, tipo: 'entrega', accion: false, emergente: true, fecha: o.entregadaAt,
-      titulo: `Pedido #${o.id} entregado`,
+      titulo: `Pedido #${numOrden(o)} entregado`,
       detalle: `${o.repartidor?.name ?? 'Repartidor'} · ${o.estado === 'PAGADA' ? `cobrado ${fmt(o.total)}` : `por recibir en caja ${fmt(o.total)}`}`,
       acciones: [],
     }))
@@ -246,7 +247,7 @@ export default function NotificationCenter() {
 
   async function aceptar(o) {
     setBusy(`web-${o.id}`)
-    try { await acceptWebOrder(o.id); notify(`Pedido #${o.id} aceptado — ya está en cocina`, 'success'); load() }
+    try { await acceptWebOrder(o.id); notify(`Pedido #${numOrden(o)} aceptado — ya está en cocina`, 'success'); load() }
     catch (err) { notify(err.response?.data?.message ?? 'No se pudo aceptar el pedido', 'error') }
     finally { setBusy(null) }
   }
@@ -254,7 +255,7 @@ export default function NotificationCenter() {
     const o = rechazando
     setRechazando(null)
     setBusy(`web-${o.id}`)
-    try { await rejectWebOrder(o.id, motivo.trim() || 'Pedido rechazado'); notify(`Pedido #${o.id} rechazado`, 'success'); load() }
+    try { await rejectWebOrder(o.id, motivo.trim() || 'Pedido rechazado'); notify(`Pedido #${numOrden(o)} rechazado`, 'success'); load() }
     catch (err) { notify(err.response?.data?.message ?? 'No se pudo rechazar el pedido', 'error'); load() }
     finally { setBusy(null) }
   }
@@ -389,7 +390,7 @@ export default function NotificationCenter() {
         <div className="fixed inset-0 z-[100] bg-black/40 flex items-center justify-center p-4">
           <div className="relative bg-white rounded-2xl shadow-xl w-full max-w-sm p-6">
             <ModalCloseButton onClick={() => setRechazando(null)} />
-            <h3 className="text-lg font-extrabold pr-10">Rechazar pedido #{rechazando.id}</h3>
+            <h3 className="text-lg font-extrabold pr-10">Rechazar pedido #{numOrden(rechazando)}</h3>
             <label htmlFor="notif-motivo" className="block text-xs font-semibold text-gray-700 mt-3 mb-1">Motivo ({rechazando.clienteNombre} lo verá en su página)</label>
             <textarea id="notif-motivo" className="input" rows={3} maxLength={255} value={motivo} onChange={(e) => setMotivo(e.target.value)} />
             <div className="flex gap-2 justify-end mt-4">

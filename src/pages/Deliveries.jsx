@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { numOrden } from '../utils/numeroOrden'
 import { getDeliveries, getDeliveryTransferInfo, takeDelivery, releaseDelivery, deliverOrder, startDelivery, getDeliveryHistory } from '../api/deliveries'
 import { useAuth } from '../context/AuthContext'
 import { textoMods } from '../components/GruposModificadores'
@@ -117,7 +118,7 @@ export default function Deliveries() {
     setBusyId(o.id)
     try {
       await takeDelivery(o.id)
-      notify(`Pedido #${o.id} es tuyo. Cuando el restaurante te lo entregue, marca "Voy en camino".`, 'success')
+      notify(`Pedido #${numOrden(o)} es tuyo. Cuando el restaurante te lo entregue, marca "Voy en camino".`, 'success')
       setTab('mias')
       load()
     } catch (err) { notify(err.response?.data?.message ?? 'No se pudo tomar el pedido', 'error') }
@@ -128,7 +129,7 @@ export default function Deliveries() {
     setBusyId(o.id)
     try {
       await startDelivery(o.id)
-      notify(`Pedido #${o.id}: el cliente ya ve que vas en camino`, 'success')
+      notify(`Pedido #${numOrden(o)}: el cliente ya ve que vas en camino`, 'success')
       load()
     } catch (err) { notify(err.response?.data?.message ?? 'No se pudo marcar en camino', 'error') }
     finally { setBusyId(null) }
@@ -202,7 +203,7 @@ export default function Deliveries() {
                 className="card border border-gray-100 !p-4 w-full text-left hover:border-purple-300">
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <p className="font-bold text-gray-900">#{o.id} · {o.clienteNombre ?? 'Cliente'}</p>
+                    <p className="font-bold text-gray-900">#{numOrden(o)} · {o.clienteNombre ?? 'Cliente'}</p>
                     <p className="text-xs text-gray-500">
                       Entregado {new Date(o.entregadaAt).toLocaleString('es-MX', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}
                       {o.metodoPago ? ` · ${PAGO_PREF[o.metodoPago] ?? o.metodoPago}` : ''}
@@ -250,7 +251,7 @@ export default function Deliveries() {
             <div key={o.id} className="card border-2 border-gray-100">
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
-                  <p className="text-lg font-bold text-gray-900">#{o.id} · {o.clienteNombre ?? 'Cliente'}</p>
+                  <p className="text-lg font-bold text-gray-900">#{numOrden(o)} · {o.clienteNombre ?? 'Cliente'}</p>
                   <p className="text-xs text-gray-500">Pedido {fmtTime(o.openedAt)}{o.origen === 'WEB' ? ' · 🌐 web' : ''}</p>
                 </div>
                 <div className="text-right shrink-0">
@@ -321,7 +322,7 @@ export default function Deliveries() {
 
       {tab === 'disponibles' && deOtros.length > 0 && (
         <p className="text-xs text-gray-400 mt-4">
-          En camino con otros repartidores: {deOtros.map((o) => `#${o.id} (${o.repartidor.name})`).join(', ')}
+          En camino con otros repartidores: {deOtros.map((o) => `#${numOrden(o)} (${o.repartidor.name})`).join(', ')}
         </p>
       )}
 
@@ -330,7 +331,7 @@ export default function Deliveries() {
           <div role="dialog" aria-modal="true" aria-labelledby="soltar-titulo"
             className="relative bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-2xl p-5 space-y-3">
             <ModalCloseButton onClick={() => setSoltando(null)} />
-            <h3 id="soltar-titulo" className="text-lg font-extrabold pr-10">Soltar el pedido #{soltando.id}</h3>
+            <h3 id="soltar-titulo" className="text-lg font-extrabold pr-10">Soltar el pedido #{numOrden(soltando)}</h3>
             {soltando.enCaminoAt && (
               <p className="rounded-xl border border-red-200 bg-red-50 px-3 py-2.5 text-sm text-red-800">
                 <b>Ya vas en camino con este pedido.</b> Si lo sueltas, el cliente verá que le estamos buscando otro repartidor y
@@ -446,8 +447,8 @@ function CobroModal({ orden, onClose, onDone }) {
         recibido: pideEfectivo ? recibidoNum : undefined,
         referencia: metodo === 'CARD' || (metodo === 'TRANSFER' && !transferWeb) ? referencia.trim() || undefined : undefined,
       })
-      notify(pagado ? `Pedido #${orden.id} entregado`
-        : `Pedido #${orden.id} entregado. ${montoEfectivo > 0 ? `Lleva ${fmt(montoEfectivo)} en efectivo a la caja.` : `Avisa en caja que se pagó ${metodo === 'CARD' ? 'con tarjeta' : 'por transferencia'}.`}`, 'success')
+      notify(pagado ? `Pedido #${numOrden(orden)} entregado`
+        : `Pedido #${numOrden(orden)} entregado. ${montoEfectivo > 0 ? `Lleva ${fmt(montoEfectivo)} en efectivo a la caja.` : `Avisa en caja que se pagó ${metodo === 'CARD' ? 'con tarjeta' : 'por transferencia'}.`}`, 'success')
       onDone()
     } catch (err) {
       notify(err.response?.data?.message ?? 'No se pudo marcar como entregado', 'error')
@@ -458,7 +459,7 @@ function CobroModal({ orden, onClose, onDone }) {
     <div className="fixed inset-0 z-50 bg-black/50 flex items-end sm:items-center justify-center">
       <div className="relative bg-white w-full sm:max-w-md rounded-t-2xl sm:rounded-2xl p-5 max-h-[92vh] overflow-y-auto">
         <ModalCloseButton onClick={onClose} />
-        <h3 className="text-xl font-bold pr-10">Entregar pedido #{orden.id}</h3>
+        <h3 className="text-xl font-bold pr-10">Entregar pedido #{numOrden(orden)}</h3>
         <p className="text-sm text-gray-500">{orden.clienteNombre}</p>
 
         {pagado && (
@@ -568,7 +569,7 @@ function DetalleEntrega({ o, onClose }) {
         className="bg-white w-full sm:max-w-lg rounded-t-3xl sm:rounded-2xl max-h-[92vh] overflow-y-auto p-5 space-y-4">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <h2 id="detalle-entrega-titulo" className="text-xl font-extrabold">Pedido #{o.id}</h2>
+            <h2 id="detalle-entrega-titulo" className="text-xl font-extrabold">Pedido #{numOrden(o)}</h2>
             <span className={`inline-block mt-1 text-xs font-bold px-2 py-0.5 rounded-md ${recibido ? 'bg-green-100 text-green-800' : 'bg-orange-100 text-orange-800'}`}>
               {recibido ? 'Entregado en caja' : 'Por entregar en caja'}
             </span>

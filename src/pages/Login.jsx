@@ -1,10 +1,16 @@
 import { useState, useEffect } from 'react'
-import { useNavigate, Link, Navigate } from 'react-router-dom'
+import { useNavigate, Link, Navigate, useLocation } from 'react-router-dom'
+import { getPublicMaintenanceWindow } from '../api/maintenance'
+import { scheduledMaintenanceMessage, activeMaintenanceMessage } from '../utils/maintenanceMessages'
+import MaintenanceScreen from '../components/MaintenanceScreen'
 import { useAuth } from '../context/AuthContext'
 import { applyDefaultBrand } from '../utils/theme'
 import { landingPath, esSoloRepartidor } from '../config/sections'
 import PasswordInput from '../components/PasswordInput'
 import AuthLayout, { AuthAviso, authInput, authBoton } from '../components/AuthLayout'
+
+/** Cada cuánto se revisa de nuevo la ventana de mantenimiento si alguien se queda en el login. */
+const MAINTENANCE_POLL_MS = 60000
 
 /**
  * Pantalla de login. Es la puerta de entrada a la app: no hay sesión ni tienda todavía,
@@ -28,6 +34,25 @@ export default function Login() {
     } catch { return '' }
   })
   const [loading, setLoading] = useState(false)
+  // Ventana de mantenimiento en curso o próxima (ver pages/Maintenance.jsx; es de plataforma).
+  const [maintenanceWindow, setMaintenanceWindow] = useState(null)
+  // Acceso del SUPER_ADMIN durante una ventana en curso: /login?admin muestra el formulario (el
+  // backend igual rechaza a cualquier otro rol, ver MaintenanceWindowService).
+  const adminMode = new URLSearchParams(useLocation().search).has('admin')
+  const maintenanceActive = maintenanceWindow?.phase === 'ACTIVE'
+  const showMaintenanceScreen = maintenanceActive && !adminMode
+
+  // Se revisa al entrar y cada minuto: así el aviso aparece y la pantalla de mantenimiento se
+  // quita sola cuando termina la ventana. `?? null`: el backend omite `data` cuando es null.
+  useEffect(() => {
+    let cancelled = false
+    const load = () => getPublicMaintenanceWindow()
+      .then((r) => { if (!cancelled) setMaintenanceWindow(r.data.data ?? null) })
+      .catch(() => {})
+    load()
+    const interval = setInterval(load, MAINTENANCE_POLL_MS)
+    return () => { cancelled = true; clearInterval(interval) }
+  }, [])
 
   // El login siempre es azul Nexora fijo, sin importar el color que haya quedado
   // aplicado de una sesión anterior con una tienda con color propio.
@@ -50,7 +75,7 @@ export default function Login() {
       // El repartidor no usa el punto de venta: se va directo a la página web de su tienda
       // (su sesión ya sirve ahí); si la tienda no la tiene activa, PrivateRoute le avisa.
       // replace: el login NO queda en el historial, así que "atrás" no regresa a él.
-      if (esSoloRepartidor(u) && u.webSlug && !u.mustChangePassword) { window.location.replace(`/sitio/${u.webSlug}`); return }
+      if (esSoloRepartidor(u) && u.webSlug && !u.mustChangePassword && !u.mustAcceptLegalTerms) { window.location.replace(`/sitio/${u.webSlug}`); return }
       navigate(landingPath(u), { replace: true })
     } catch (err) {
       setError(err.response?.data?.message || 'Error al iniciar sesión')
@@ -62,13 +87,29 @@ export default function Login() {
   // Con sesión ya iniciada no tiene caso mostrar el login (ej. llegaste con "atrás", un
   // marcador o escribiendo /login): se manda directo a su pantalla de inicio.
   if (!authLoading && user) {
-    if (esSoloRepartidor(user) && user.webSlug) { window.location.replace(`/sitio/${user.webSlug}`); return null }
-    return <Navigate to={user.mustChangePassword ? '/change-password' : landingPath(user)} replace />
+    if (esSoloRepartidor(user) && user.webSlug && !user.mustChangePassword && !user.mustAcceptLegalTerms) { window.location.replace(`/sitio/${user.webSlug}`); return null }
+    return <Navigate to={user.mustChangePassword ? '/change-password' : user.mustAcceptLegalTerms ? '/accept-legal-terms' : landingPath(user)} replace />
+  }
+
+  if (showMaintenanceScreen) {
+    return (
+      <AuthLayout>
+        <MaintenanceScreen endAt={maintenanceWindow.endAt} />
+      </AuthLayout>
+    )
   }
 
   return (
     <AuthLayout titulo="Inicia sesión" subtitulo="Entra con tu correo y contraseña.">
       <form onSubmit={handleSubmit} className="space-y-5">
+        {maintenanceWindow && (
+          <div role="status" className={`rounded-xl text-sm px-3.5 py-3 border ${maintenanceActive
+            ? 'bg-red-50 border-red-200 text-red-800' : 'bg-amber-50 border-amber-200 text-amber-900'}`}>
+            {maintenanceActive
+              ? `Acceso de administrador: ${activeMaintenanceMessage(maintenanceWindow.endAt)} Solo el super admin puede entrar.`
+              : scheduledMaintenanceMessage(maintenanceWindow.startAt, maintenanceWindow.endAt)}
+          </div>
+        )}
         {error && <AuthAviso>{error}</AuthAviso>}
 
         <div className="space-y-1.5">

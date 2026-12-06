@@ -67,3 +67,6 @@ export const resetPassword = (token, newPassword) => api.post('/auth/reset-passw
  * @returns {Promise} Respuesta de axios.
  */
 export const validateResetToken = (token) => api.get('/auth/reset-password/validate', { params: { token } })
+
+/** Acepta los Términos y el Aviso de privacidad (pantalla obligatoria al entrar). */
+export const acceptLegalTerms = () => api.post('/auth/accept-legal-terms', { acceptTerms: true, acceptPrivacyNotice: true })

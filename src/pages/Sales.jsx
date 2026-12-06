@@ -155,7 +155,7 @@ export default function Sales() {
             {porVerificar.map((t) => (
               <div key={t.pagoId} className="py-2 flex flex-wrap items-center justify-between gap-2 text-sm">
                 <div className="min-w-0">
-                  <p className="font-bold">{fmt(t.monto)} · <Link className="text-purple-700 hover:underline" to={`/orders/${t.ordenId}`}>Orden #{t.ordenId}</Link>{t.cliente ? ` · ${t.cliente}` : ''}</p>
+                  <p className="font-bold">{fmt(t.monto)} · <Link className="text-purple-700 hover:underline" to={`/orders/${t.ordenId}`}>Orden #{t.ordenNumero ?? t.ordenId}</Link>{t.cliente ? ` · ${t.cliente}` : ''}</p>
                   <p className="text-xs text-gray-600 break-words">
                     {t.referencia} · cobró {t.cobro ?? '—'} · {fmtDate(t.fecha)}{t.comprobante ? ' · con comprobante' : ''}
                   </p>
@@ -215,7 +215,7 @@ export default function Sales() {
             <tbody className="divide-y divide-gray-50">
               {ventas.map((v) => (
                 <tr key={v.ordenId} {...filaClick(() => setDetail(v))} className={`${FILA_CLICK} hover:bg-gray-50`}>
-                  <td className="px-4 py-3 text-gray-400 font-mono text-xs">#{v.ordenId}</td>
+                  <td className="px-4 py-3 text-gray-400 font-mono text-xs">#{v.ordenNumero ?? v.ordenId}</td>
                   <td className="px-4 py-3 text-gray-600">{fmtDate(v.fecha)}</td>
                   <td className="px-4 py-3 text-gray-700">{v.mesa ? `Mesa ${v.mesa.numero}` : 'Para llevar'}</td>
                   <td className="px-4 py-3 text-gray-700">{v.mesero?.name ?? '—'}</td>
@@ -258,7 +258,7 @@ export default function Sales() {
         <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
           <div className="bg-white rounded-xl shadow-xl w-full max-w-lg p-6 max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between mb-4">
-              <h3 className="text-lg font-bold">Orden #{detail.ordenId}</h3>
+              <h3 className="text-lg font-bold">Orden #{detail.ordenNumero ?? detail.ordenId}</h3>
               <button className="text-gray-400 hover:text-gray-600" onClick={() => setDetail(null)}>✕</button>
             </div>
 

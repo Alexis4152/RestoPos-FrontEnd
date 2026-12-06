@@ -125,7 +125,7 @@ export default function Opiniones() {
                 <div key={i} className={`card border-l-4 ${o.estrellas <= 2 ? 'border-red-400' : o.estrellas === 3 ? 'border-yellow-400' : 'border-green-400'}`}>
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div>
-                      <p className="font-semibold">{o.tipo === 'MESA' ? '🍽️' : '🌐'} {o.lugar} · <Link to={`/orders/${o.ordenId}`} className="text-purple-700 hover:underline">Orden #{o.ordenId}</Link></p>
+                      <p className="font-semibold">{o.tipo === 'MESA' ? '🍽️' : '🌐'} {o.lugar} · <Link to={`/orders/${o.ordenId}`} className="text-purple-700 hover:underline">Orden #{o.ordenNumero ?? o.ordenId}</Link></p>
                       <p className="text-xs text-gray-500">{fmtFecha(o.fecha)}{o.cliente ? ` · ${o.cliente}` : ''}{o.mesero ? ` · Mesero: ${o.mesero}` : ''}</p>
                     </div>
                     <div className="text-right">

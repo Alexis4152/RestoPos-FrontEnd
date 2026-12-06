@@ -40,8 +40,12 @@ export default function PrivateRoute({ children, section, adminOnly, platformOnl
   if (user.mustChangePassword && location.pathname !== '/change-password') {
     return <Navigate to="/change-password" replace />
   }
+  // Términos y Aviso de privacidad pendientes: primero los acepta (ver AcceptLegalTerms.jsx).
+  if (user.mustAcceptLegalTerms && !user.mustChangePassword && location.pathname !== '/accept-legal-terms') {
+    return <Navigate to="/accept-legal-terms" replace />
+  }
   // El repartidor trabaja solo desde la página web de la tienda (ver PublicSite.jsx).
-  if (esSoloRepartidor(user) && location.pathname !== '/change-password') {
+  if (esSoloRepartidor(user) && !['/change-password', '/accept-legal-terms', '/my-arco-requests'].includes(location.pathname)) {
     return <RepartidorEnWeb />
   }
   // '/mail-config' es de plataforma (no de una tienda): se puede abrir sin elegir tienda.
@@ -50,8 +54,9 @@ export default function PrivateRoute({ children, section, adminOnly, platformOnl
   // lo sacaba de /change-password hacia /select-tienda, y el chequeo de arriba lo regresaba
   // a /change-password: ciclo que terminaba en /select-tienda sin dejarle cambiar la
   // contraseña. Ya con su contraseña propia, aquí mismo se le manda a elegir tienda.
+  // Lo mismo para las solicitudes ARCO y la aceptación de términos: no son de una tienda.
   if (isPlatformActor && !user.tienda && !user.mustChangePassword
-      && location.pathname !== '/select-tienda' && location.pathname !== '/mail-config') {
+      && !['/select-tienda', '/mail-config', '/arco-requests', '/my-arco-requests', '/accept-legal-terms', '/maintenance'].includes(location.pathname)) {
     return <Navigate to="/select-tienda" replace />
   }
   if (platformOnly && !isPlatformActor) return <Navigate to={landingPath(user)} replace />

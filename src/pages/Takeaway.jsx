@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { numOrden } from '../utils/numeroOrden'
 import SelectorMesero from '../components/SelectorMesero'
 import { etiquetaEntrega, etiquetaCobro } from '../components/EntregaSeguimiento'
 import { useNavigate } from 'react-router-dom'
@@ -105,7 +106,7 @@ export default function Takeaway() {
     let ok = 0
     try {
       for (const o of lista) { await recibirDineroEntrega(o.id); ok++ }
-      notify(ok === 1 ? `Pedido #${lista[0].id}: dinero recibido` : `${ok} pedidos recibidos`, 'success')
+      notify(ok === 1 ? `Pedido #${numOrden(lista[0])}: dinero recibido` : `${ok} pedidos recibidos`, 'success')
     } catch (err) {
       notify(err.response?.data?.message ?? 'No se pudo registrar', 'error')
     } finally { setRecibiendo(false); load() }
@@ -145,7 +146,7 @@ export default function Takeaway() {
     setBusyId(o.id)
     try {
       await acceptWebOrder(o.id)
-      notify(`Pedido #${o.id} aceptado — ya está en cocina`, 'success')
+      notify(`Pedido #${numOrden(o)} aceptado — ya está en cocina`, 'success')
       load()
     } catch (err) { notify(err.response?.data?.message ?? 'No se pudo aceptar el pedido', 'error') }
     finally { setBusyId(null) }
@@ -157,7 +158,7 @@ export default function Takeaway() {
     setBusyId(o.id)
     try {
       await rejectWebOrder(o.id, motivo.trim() || 'Pedido rechazado')
-      notify(`Pedido #${o.id} rechazado`, 'success')
+      notify(`Pedido #${numOrden(o)} rechazado`, 'success')
       load()
     } catch (err) { notify(err.response?.data?.message ?? 'No se pudo rechazar el pedido', 'error'); load() }
     finally { setBusyId(null) }
@@ -286,7 +287,7 @@ export default function Takeaway() {
                   {g.lista.map((o) => (
                     <li key={o.id} className="flex items-center gap-3 py-2 text-sm">
                       <button type="button" className="flex-1 min-w-0 text-left hover:underline" onClick={() => navigate(`/orders/${o.id}`)}>
-                        <span className="font-bold">#{o.id} · {o.clienteNombre ?? 'Cliente'}</span>
+                        <span className="font-bold">#{numOrden(o)} · {o.clienteNombre ?? 'Cliente'}</span>
                         <span className="block text-xs text-gray-600">{PAGO_LABEL[o.metodoPago] ?? o.metodoPago} · entregado {fmtTime(o.entregadaAt)}</span>
                       </button>
                       <span className="font-bold">{fmt(o.total)}</span>
@@ -332,7 +333,7 @@ export default function Takeaway() {
         <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
           <div className="relative bg-white rounded-2xl shadow-xl w-full max-w-sm p-6">
             <ModalCloseButton onClick={() => setRechazando(null)} />
-            <h3 className="text-lg font-extrabold pr-10">Rechazar pedido #{rechazando.id}</h3>
+            <h3 className="text-lg font-extrabold pr-10">Rechazar pedido #{numOrden(rechazando)}</h3>
             <label htmlFor="motivo-rechazo" className="block text-xs font-semibold text-gray-700 mt-4 mb-1">Motivo (el cliente lo ve en su página)</label>
             <textarea id="motivo-rechazo" className="input" rows={3} maxLength={300} value={motivo} onChange={(e) => setMotivo(e.target.value)} />
             <div className="flex gap-2 justify-end mt-4">
@@ -433,7 +434,7 @@ function TarjetaPedido({ o, busy, onAbrir, onAceptar, onRechazar }) {
     <article className="bg-white border border-[#E4E1DA] rounded-2xl">
       <button type="button" onClick={onAbrir} className="w-full text-left p-3.5 space-y-2.5 rounded-2xl">
         <div className="flex items-baseline justify-between gap-2">
-          <span className="text-base font-extrabold truncate">#{o.id} · {o.clienteNombre ?? 'Sin nombre'}</span>
+          <span className="text-base font-extrabold truncate">#{numOrden(o)} · {o.clienteNombre ?? 'Sin nombre'}</span>
           <span className="text-xs text-gray-600 whitespace-nowrap">{fmtTime(o.openedAt)}</span>
         </div>
         <div className="flex flex-wrap gap-1.5">

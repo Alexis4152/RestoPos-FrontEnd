@@ -1,5 +1,6 @@
 import logo from '../assets/logo.png'
 import { Persona } from './Icon'
+import PublicFooter from './PublicFooter'
 
 /**
  * Marco de las pantallas sin sesión del punto de venta (iniciar sesión, olvidé mi contraseña,
@@ -30,11 +31,14 @@ export default function AuthLayout({ titulo, subtitulo, children }) {
 
       <section className="flex-[1_1_440px] flex items-center justify-center px-5 py-10">
         <div className="w-full max-w-[400px] space-y-5">
-          <div>
-            <h1 className="text-[28px] font-extrabold tracking-tight">{titulo}</h1>
-            {subtitulo && <p className="text-[15px] text-gray-600 mt-1">{subtitulo}</p>}
-          </div>
+          {titulo && (
+            <div>
+              <h1 className="text-[28px] font-extrabold tracking-tight">{titulo}</h1>
+              {subtitulo && <p className="text-[15px] text-gray-600 mt-1">{subtitulo}</p>}
+            </div>
+          )}
           {children}
+          <PublicFooter compacto className="!px-0 !pb-0" />
         </div>
       </section>
     </div>

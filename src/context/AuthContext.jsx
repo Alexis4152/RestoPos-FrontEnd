@@ -69,6 +69,7 @@ export function AuthProvider({ children }) {
               actionGrants: fresh.role?.actionGrants ?? parsed.actionGrants,
               tienda: fresh.tienda ?? parsed.tienda,
               mustChangePassword: !!fresh.mustChangePassword,
+              mustAcceptLegalTerms: !fresh.termsAcceptedAt || !fresh.privacyNoticeAcceptedAt,
             }
             localStorage.setItem('pos_user', JSON.stringify(merged))
             setUser(merged)
@@ -217,10 +218,18 @@ export function AuthProvider({ children }) {
     setUser(merged)
   }
 
+  /** Apaga `mustAcceptLegalTerms` tras aceptar los Términos y el Aviso (ver AcceptLegalTerms.jsx); regresa el usuario. */
+  function clearMustAcceptLegalTerms() {
+    const merged = { ...user, mustAcceptLegalTerms: false }
+    localStorage.setItem('pos_user', JSON.stringify(merged))
+    setUser(merged)
+    return merged
+  }
+
   return (
     <AuthContext.Provider value={{
       user, login, logout, isAdmin, isSuperAdmin, isSupervisor, isPlatformActor, isMesero,
-      hasSection, hasAction, loading, patchTienda, selectTienda, clearSelectedTienda, clearMustChangePassword,
+      hasSection, hasAction, loading, patchTienda, selectTienda, clearSelectedTienda, clearMustChangePassword, clearMustAcceptLegalTerms,
     }}>
       {children}
     </AuthContext.Provider>

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { numOrden } from '../utils/numeroOrden'
 import { useParams, useNavigate, Link } from 'react-router-dom'
 import { rejectWebOrder, getOrder, addDiner, deleteDiner, addOrderItem, cancelOrderItem, cancelOrder, updateOrderItemStatus, updateOrderItem, acceptWebOrder, linkOrderClient, unlinkOrderClient, getOrderOpinions } from '../api/ordenes'
 import { getTables } from '../api/mesas'
@@ -1025,7 +1026,7 @@ export default function OrderDetail() {
             <span className="px-3 py-1 rounded-lg text-[13px] font-extrabold bg-[#F1EFEA] text-gray-800">{ESTADO_ORDEN_LABEL[order.estado] ?? order.estado}</span>
           </div>
           <p className="text-sm text-gray-600 mt-0.5">
-            Orden #{order.id}
+            Orden #{numOrden(order)}
             {esMesa && order.mesa.zona?.nombre ? ` · ${order.mesa.zona.nombre}` : ''}
             {!esMesa ? ` · ${etiquetaTipoPedido(order)}` : ''}
             {' · '}{order.mesero?.name ?? 'sin mesero'}

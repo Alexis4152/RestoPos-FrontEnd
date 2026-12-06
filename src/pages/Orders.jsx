@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { numOrden } from '../utils/numeroOrden'
 import { ultimosDias } from '../utils/fechas'
 import { useNavigate } from 'react-router-dom'
 import { getOrders } from '../api/ordenes'
@@ -95,7 +96,7 @@ export default function Orders() {
               {orders.map((o) => (
                 <tr key={o.id} {...filaClick(() => navigate(`/orders/${o.id}`))}
                   className={`${FILA_CLICK} ${o.estado === 'PENDIENTE_PAGO' ? 'bg-[#FBF0DC] hover:bg-[#F6E6C6]' : 'hover:bg-gray-50'}`}>
-                  <td className="px-4 py-3 text-gray-400 font-mono text-xs">#{o.id}</td>
+                  <td className="px-4 py-3 text-gray-400 font-mono text-xs">#{numOrden(o)}</td>
                   <td className="px-4 py-3 text-gray-700">{o.mesa ? `Mesa ${o.mesa.numero}` : o.tipoEntrega === 'RESERVACION' ? 'Reservación (pedido anticipado)' : 'Para llevar'}</td>
                   <td className="px-4 py-3 text-gray-700">{o.mesero?.name ?? '—'}</td>
                   <td className="px-4 py-3 text-gray-600">{fmtDate(o.openedAt)}</td>

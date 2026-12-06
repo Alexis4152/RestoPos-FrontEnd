@@ -38,6 +38,15 @@ import Opiniones from './pages/Opiniones'
 import Reservaciones from './pages/Reservaciones'
 import WebConfig from './pages/WebConfig'
 import MenuImprimible from './pages/MenuImprimible'
+import AcceptLegalTerms from './pages/AcceptLegalTerms'
+import ArcoRequests from './pages/ArcoRequests'
+import MyArcoRequests from './pages/MyArcoRequests'
+import Maintenance from './pages/Maintenance'
+import PrivacyNotice from './pages/legal/PrivacyNotice'
+import TermsAndConditions from './pages/legal/TermsAndConditions'
+import PrivacyHub from './pages/legal/PrivacyHub'
+import ArcoRequest from './pages/legal/ArcoRequest'
+import ArcoTracking from './pages/legal/ArcoTracking'
 
 /**
  * Árbol de rutas de la aplicación.
@@ -59,6 +68,15 @@ function AppRoutes() {
       <Route path="/sitio/:slug" element={<PublicSite />} />
       {/* QR "califica tu visita" del ticket: sin sesión, el código identifica la cuenta. */}
       <Route path="/sitio/:slug/opinion/:token" element={<OpinionPage />} />
+      {/* Legal y privacidad (de la plataforma, sin sesión): términos, aviso y derechos ARCO. */}
+      <Route path="/terminos" element={<TermsAndConditions />} />
+      <Route path="/aviso-de-privacidad" element={<PrivacyNotice />} />
+      <Route path="/privacidad" element={<PrivacyHub />} />
+      <Route path="/arco" element={<ArcoRequest />} />
+      <Route path="/eliminar-cuenta" element={<ArcoRequest cancelacion />} />
+      <Route path="/arco/seguimiento/:token" element={<ArcoTracking />} />
+      {/* Sesión requerida, sin Layout: el personal que no ha aceptado los Términos y el Aviso cae aquí. */}
+      <Route path="/accept-legal-terms" element={<PrivateRoute><AcceptLegalTerms /></PrivateRoute>} />
       {/* Sesión requerida pero sin Layout (sidebar): un usuario con mustChangePassword cae
           forzosamente aquí (ver PrivateRoute) hasta que elige una contraseña propia. */}
       <Route path="/change-password" element={<PrivateRoute><ChangePasswordRequired /></PrivateRoute>} />
@@ -98,6 +116,9 @@ function AppRoutes() {
                 <Route path="/mail-config" element={<PrivateRoute superAdminOnly><MailSettings /></PrivateRoute>} />
                 {/* Auditoría: solo supervisor y super admin, de la tienda que tienen elegida. */}
                 <Route path="/auditoria" element={<PrivateRoute platformOnly><Auditoria /></PrivateRoute>} />
+                <Route path="/arco-requests" element={<PrivateRoute superAdminOnly><ArcoRequests /></PrivateRoute>} />
+                <Route path="/my-arco-requests" element={<PrivateRoute><MyArcoRequests /></PrivateRoute>} />
+                <Route path="/maintenance" element={<PrivateRoute superAdminOnly><Maintenance /></PrivateRoute>} />
                 <Route path="*" element={<Navigate to="/" replace />} />
               </Routes>
             </Layout>

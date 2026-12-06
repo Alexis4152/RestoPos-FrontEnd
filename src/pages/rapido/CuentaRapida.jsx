@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import { numOrden } from '../../utils/numeroOrden'
 import { Link } from 'react-router-dom'
 import { createAccount, cancelAccount } from '../../api/cuentas'
 import { createPayment, createPaymentMixto, nuevaLlavePago } from '../../api/pagos'
@@ -115,7 +116,7 @@ export default function CuentaRapida({ order, cuentas, vistaDetallada, onCambio,
   const existentes = pendientes.filter((c) => c !== rehacer)
   const folio = (c) => c.ticketFolio ?? `#${c.id}`
   const etiquetaCuenta = (c) => (c.tipo === 'POR_COMENSAL' ? `Comensal ${c.comensal?.numero ?? ''}`.trim() : c.tipo === 'PERSONALIZADA' ? 'Personalizada' : 'Total')
-  const lugar = order.mesa ? null : `Pedido #${order.id}${order.clienteNombre ? ` · ${order.clienteNombre}` : ''}`
+  const lugar = order.mesa ? null : `Pedido #${numOrden(order)}${order.clienteNombre ? ` · ${order.clienteNombre}` : ''}`
   const liberaMesa = order.mesa && !anticipado
 
   // Por comensal: una cuenta por comensal con productos propios; lo que no es de nadie va aparte.

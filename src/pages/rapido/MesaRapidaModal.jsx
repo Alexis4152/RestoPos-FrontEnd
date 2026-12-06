@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { numOrden } from '../../utils/numeroOrden'
 import { useNavigate } from 'react-router-dom'
 import { getOrder, deliverAllItems } from '../../api/ordenes'
 import { getAccountsByOrder } from '../../api/cuentas'
@@ -60,7 +61,7 @@ export default function MesaRapidaModal({ ordenId, modo: modoInicial, onCerrar, 
 
   const titulo = order?.mesa
     ? nombreMesa([order.mesa.numero, ...mesasUnidas.map((m) => m.numero)].join(' + '))
-    : order ? `Pedido #${order.id}` : 'Cargando…'
+    : order ? `Pedido #${numOrden(order)}` : 'Cargando…'
 
   async function yaSeEntrego() {
     setEntregando(true)

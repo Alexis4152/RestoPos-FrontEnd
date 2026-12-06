@@ -93,6 +93,13 @@ api.interceptors.response.use(
       return Promise.reject(err)
     }
 
+    // Ventana de mantenimiento en curso (solo entra el super admin): se cierra la sesión y el
+    // login muestra la pantalla de mantenimiento (ver MaintenanceInterceptor en el backend).
+    if (status === 503 && err.response?.data?.data?.maintenance && !isLoginRequest) {
+      clearSessionAndRedirect()
+      return Promise.reject(err)
+    }
+
     if (status !== 401 || isLoginRequest || isRefreshRequest) {
       return Promise.reject(err)
     }

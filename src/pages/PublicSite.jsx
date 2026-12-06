@@ -1,10 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { numOrden } from '../utils/numeroOrden'
 import { useParams, useSearchParams } from 'react-router-dom'
 import { getPublicTienda, getPublicMenu, getPublicMesas, createPublicPedido, getPublicPedido, uploadComprobantePedido, uploadComprobanteCliente, getClienteMe, logoutCliente, verificarCorreoCliente, reenviarVerificacionCliente, preordenarReservacion, getReservacion, getMisReservaciones } from '../api/publicSite'
 import { useAuth } from '../context/AuthContext'
 import { AuthScreen, MisPedidos, PerfilCliente, RestablecerScreen, esRepartidorDe } from './publicSite/Account'
 import Deliveries from './Deliveries'
 import OpinionesPublicas from './publicSite/OpinionesPublicas'
+import ArcoCliente from './publicSite/ArcoCliente'
+import PublicFooter from '../components/PublicFooter'
 import ComprobanteTransferencia, { puedeSubirComprobante } from './publicSite/ComprobanteTransferencia'
 import Reservaciones, { leerCodigosReserva, guardarCodigosReserva, ModalNuevaReserva } from './publicSite/Reservaciones'
 import { usePublicLiveRefresh, publicStreamBase } from '../utils/liveEvents'
@@ -400,6 +403,7 @@ export default function PublicSite() {
                         <button onClick={() => { setTab('reservar'); setMenuCuenta(false) }} className="w-full text-left px-4 py-2 text-sm hover:bg-gray-50">📅 Mis reservaciones</button>
                       )}
                       <button onClick={() => { setTab('perfil'); setMenuCuenta(false) }} className="w-full text-left px-4 py-2 text-sm hover:bg-gray-50">👤 Mis datos</button>
+                      <button onClick={() => { setTab('arco'); setMenuCuenta(false) }} className="w-full text-left px-4 py-2 text-sm hover:bg-gray-50">🛡️ Mis solicitudes ARCO</button>
                     </>
                   )}
                   {esRepartidor && (
@@ -644,6 +648,10 @@ export default function PublicSite() {
             onActualizado={(c) => setClienteSesion((s) => ({ ...s, cliente: c }))} />
         )}
 
+        {tab === 'arco' && cliente && (
+          <ArcoCliente slug={slug} token={clienteSesion.token} cliente={cliente} onSesionVencida={sesionVencida} />
+        )}
+
         {tab === 'pedido' && (
           <div className="max-w-xl mx-auto space-y-6">
             <h2 className="text-2xl font-bold">{pedidos.length === 1 ? 'Mi pedido' : 'Mis pedidos'}</h2>
@@ -670,6 +678,7 @@ export default function PublicSite() {
             )}
           </p>
         </div>
+        <PublicFooter compacto className="!pt-0" />
       </footer>
 
       {/* Botón flotante de carrito en móvil */}
@@ -1172,7 +1181,7 @@ function PedidoTracker({ tienda, status, onCerrar, slug, token, onActualizado })
   return (
     <div>
       <div className={`bg-white rounded-2xl border shadow-sm p-6 ${terminado ? 'border-gray-100' : 'border-green-300'}`}>
-        <p className="text-sm text-gray-500">Pedido #{status.id} · {status.tipoEntrega === 'DOMICILIO' ? '🛵 A domicilio' : '🛍️ Para recoger'}</p>
+        <p className="text-sm text-gray-500">Pedido #{numOrden(status)} · {status.tipoEntrega === 'DOMICILIO' ? '🛵 A domicilio' : '🛍️ Para recoger'}</p>
         {rechazado ? (
           <>
             <h2 className="text-2xl font-bold text-red-700 mt-1">Pedido no aceptado</h2>
