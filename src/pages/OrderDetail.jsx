@@ -738,6 +738,7 @@ export default function OrderDetail() {
 
   async function handleCreateAccount(e) {
     e.preventDefault()
+    if (accountTipo === 'POR_COMENSAL' && !accountComensal) { notify('Elige el comensal de la cuenta', 'error'); return }
     setLoading(true)
     try {
       const payload = { tipo: accountTipo }
@@ -1430,7 +1431,7 @@ export default function OrderDetail() {
               </p>
             ) : order.origen !== 'WEB' && order.estado !== 'CANCELADA' && (
               // Ligar la visita a la cuenta del cliente en la página web: la ve en "Mis pedidos" y la califica.
-              <form onSubmit={handleLinkClient} className="flex flex-wrap items-center gap-2">
+              <form noValidate onSubmit={handleLinkClient} className="flex flex-wrap items-center gap-2">
                 <label htmlFor="ligar-cliente" className="sr-only">Correo o teléfono del cliente registrado</label>
                 <input id="ligar-cliente" className="input flex-1 min-w-[160px]" placeholder="Correo o teléfono del cliente"
                   value={clienteBusqueda} onChange={(e) => setClienteBusqueda(e.target.value)} />
@@ -1904,7 +1905,7 @@ export default function OrderDetail() {
           <div className="relative bg-white rounded-xl shadow-xl w-full max-w-lg p-6 max-h-[90vh] overflow-y-auto">
             <ModalCloseButton onClick={() => setShowAccount(false)} />
             <h3 className="text-lg font-bold mb-4 pr-10">Generar cuenta</h3>
-            <form onSubmit={handleCreateAccount} className="space-y-3">
+            <form noValidate onSubmit={handleCreateAccount} className="space-y-3">
               {/* Sin mesa (orden "para llevar") no hay a quién repartirle la cuenta — el
                   cobro es siempre por el total, sin selector de tipo. */}
               {order.mesa && (
@@ -1938,7 +1939,7 @@ export default function OrderDetail() {
               {accountTipo === 'POR_COMENSAL' && (
                 <>
                   <div><label className="text-xs font-medium text-gray-600">Comensal *</label>
-                    <select className="input" required value={accountComensal} onChange={(e) => setAccountComensal(e.target.value)}>
+                    <select className="input" value={accountComensal} onChange={(e) => setAccountComensal(e.target.value)}>
                       <option value="">Seleccionar...</option>
                       {order.comensales?.map((c) => <option key={c.id} value={c.id}>Comensal {c.numero}{c.nombre ? ` (${c.nombre})` : ''}</option>)}
                     </select></div>
@@ -2119,7 +2120,7 @@ export default function OrderDetail() {
                   </div>
                 )}
 
-                <form onSubmit={handlePay} className="space-y-3">
+                <form noValidate onSubmit={handlePay} className="space-y-3">
                   <div>
                     <label className="text-xs font-medium text-gray-600">Ticket</label>
                     <div className="grid grid-cols-2 gap-2 mt-1">

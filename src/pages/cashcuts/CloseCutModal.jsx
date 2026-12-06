@@ -112,7 +112,7 @@ export default function CloseCutModal({ cut, summary, blind = false, endOfDay = 
 
   return (
     <Modal title={`${actionLabel}${cut.cashRegister ? ` · ${cut.cashRegister.name}` : ''}`} subtitle={`Corte #${cut.id}`} onClose={onClose} wide>
-      <form onSubmit={handleSubmit} className="space-y-4">
+      <form noValidate onSubmit={handleSubmit} className="space-y-4">
         {blind ? (
           <p className="text-sm text-gray-700 bg-gray-50 rounded-lg p-3">
             <strong>Conteo ciego:</strong> cuenta todo el efectivo de la caja y captura el total. Verás si cuadra después de cerrar.

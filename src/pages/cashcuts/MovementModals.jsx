@@ -67,7 +67,7 @@ export function EntryModal({ cut, people, preset, onClose, onSaved }) {
 
   return (
     <Modal title="Entrada de efectivo" onClose={onClose} wide>
-      <form onSubmit={handleSubmit} className="space-y-4">
+      <form noValidate onSubmit={handleSubmit} className="space-y-4">
         <fieldset className="space-y-2">
           <legend className="text-xs font-medium text-gray-600 mb-1">Tipo de entrada</legend>
           {[
@@ -218,7 +218,7 @@ export function ExitModal({ cut, available, blind = false, reimbursements, peopl
 
   return (
     <Modal title="Salida de efectivo" onClose={onClose} wide>
-      <form onSubmit={handleSubmit} className="space-y-4">
+      <form noValidate onSubmit={handleSubmit} className="space-y-4">
         {tabs.length > 1 && (
           <div role="tablist" aria-label="Tipo de salida" className="grid gap-1 p-1 bg-gray-100 rounded-xl" style={{ gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))` }}>
             {tabs.map((t) => (

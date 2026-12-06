@@ -40,7 +40,7 @@ export default function AcceptLegalTerms() {
 
   return (
     <AuthLayout titulo="Antes de continuar" subtitulo={`${user?.name ? `Hola ${user.name}, para` : 'Para'} usar el sistema necesitamos que confirmes lo siguiente.`}>
-      <form onSubmit={aceptar} className="space-y-4">
+      <form noValidate onSubmit={aceptar} className="space-y-4">
         <label className="flex items-start gap-3 text-[15px] text-gray-800 cursor-pointer">
           <input type="checkbox" className="mt-1 w-4 h-4" checked={terminos} onChange={(e) => { setTerminos(e.target.checked); setError('') }} />
           <span>He leído y acepto los <Link to="/terminos" target="_blank" className={link}>Términos y condiciones</Link></span>

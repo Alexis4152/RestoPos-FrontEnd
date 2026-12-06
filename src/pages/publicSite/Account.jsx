@@ -79,6 +79,7 @@ export function AuthScreen({ slug, tienda, onCliente, onRepartidor, onInvitado, 
   async function entrar(e) {
     e.preventDefault()
     if (!form.email.trim() || !form.password) { setError('Escribe tu correo y contraseña'); return }
+    if (!EMAIL_RE.test(form.email.trim())) { setError('Escribe un correo válido, por ejemplo tu@correo.com'); return }
     setLoading(true)
     setError('')
     try {
@@ -145,7 +146,7 @@ export function AuthScreen({ slug, tienda, onCliente, onRepartidor, onInvitado, 
         {modo === 'olvide' ? (
           <OlvideForm slug={slug} emailInicial={form.email} onVolver={() => { setModo('login'); setError('') }} />
         ) : modo === 'login' ? (
-          <form onSubmit={entrar} className="mt-6 space-y-3">
+          <form noValidate onSubmit={entrar} className="mt-6 space-y-3">
             <Field label="Correo">
               <input className={inputCls} type="email" autoComplete="email" value={form.email} onChange={(e) => set('email', e.target.value)} />
             </Field>
@@ -169,7 +170,7 @@ export function AuthScreen({ slug, tienda, onCliente, onRepartidor, onInvitado, 
             </p>
           </form>
         ) : (
-          <form onSubmit={registrar} className="mt-6 space-y-3">
+          <form noValidate onSubmit={registrar} className="mt-6 space-y-3">
             <Field label="Nombre completo *" error={errors.nombre}>
               <input className={inputCls} maxLength={100} autoComplete="name" value={form.nombre} onChange={(e) => set('nombre', e.target.value)} />
             </Field>
@@ -254,7 +255,7 @@ function OlvideForm({ slug, emailInicial, onVolver }) {
     )
   }
   return (
-    <form onSubmit={enviar} className="mt-6 space-y-3">
+    <form noValidate onSubmit={enviar} className="mt-6 space-y-3">
       <p className="text-sm text-gray-600">Escribe el correo de tu cuenta y te mandaremos un enlace para crear una contraseña nueva.</p>
       <Field label="Correo">
         <input className={inputCls} type="email" autoComplete="email" value={email} onChange={(e) => { setEmail(e.target.value); setError('') }} />
@@ -305,7 +306,7 @@ export function RestablecerScreen({ slug, tienda, token, onListo }) {
             <button type="button" onClick={onListo} className="w-full rounded-full bg-purple-600 text-white py-3 font-semibold hover:bg-purple-700">Iniciar sesión</button>
           </div>
         ) : (
-          <form onSubmit={guardar} className="mt-6 space-y-3">
+          <form noValidate onSubmit={guardar} className="mt-6 space-y-3">
             <Field label="Nueva contraseña (mínimo 8 caracteres)">
               <PwInput autoComplete="new-password" value={password} onChange={(e) => { setPassword(e.target.value); setError('') }} />
             </Field>
@@ -480,7 +481,7 @@ export function MisPedidos({ slug, tienda, token, onSesionVencida, onPedir, onRe
             <p className="text-xs text-gray-400">{resumen}</p>
           </div>
 
-          <form onSubmit={buscar} className="mt-2 flex flex-wrap items-end gap-2 rounded-xl border border-gray-200 bg-white p-3">
+          <form noValidate onSubmit={buscar} className="mt-2 flex flex-wrap items-end gap-2 rounded-xl border border-gray-200 bg-white p-3">
             <label className="text-xs text-gray-600 flex-1 min-w-[8rem]">Desde
               <input type="date" className="mt-1 w-full rounded-lg border border-gray-300 px-2 py-1.5 text-sm" value={desde} max={hasta || undefined}
                 onChange={(e) => { setDesde(e.target.value); setErrorFechas('') }} />
@@ -608,7 +609,7 @@ function ReporteEntrega({ slug, token, pedido, onCambio, onSesionVencida }) {
   }
 
   return (
-    <form onSubmit={enviar} className="mt-3 pt-3 border-t border-gray-100">
+    <form noValidate onSubmit={enviar} className="mt-3 pt-3 border-t border-gray-100">
       <p className="font-semibold">{recoger ? '¿Cómo estuvo tu pedido?' : '¿Cómo llegó tu pedido?'} <span className="text-xs font-normal text-gray-400">(opcional)</span></p>
       <p className="text-xs text-gray-500">{recoger ? 'Si te faltó algo, avísanos. ' : ''}Puedes reportarlo hasta el {hasta}.</p>
       <div className={`mt-2 grid gap-2 ${recoger ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-3'}`}>
@@ -717,7 +718,7 @@ function PedidoHistorial({ slug, tienda, token, pedido, onCambio, onSesionVencid
           {pedido.resenaComentario && <p className="text-sm text-gray-700 mt-1 italic">"{pedido.resenaComentario}"</p>}
         </div>
       ) : puedeCalificar && (
-        <form onSubmit={enviar} className="mt-3 pt-3 border-t border-gray-100">
+        <form noValidate onSubmit={enviar} className="mt-3 pt-3 border-t border-gray-100">
           <p className="font-semibold">¿Qué tal estuvo tu pedido?</p>
           <Stars value={estrellas} onChange={(n) => { setEstrellas(n); setError('') }} size="text-3xl" />
           <textarea className={inputCls} rows={2} maxLength={500} placeholder="Déjanos un comentario (opcional)"
@@ -766,7 +767,7 @@ export function PerfilCliente({ slug, token, cliente, onActualizado, onSesionVen
   }
 
   return (
-    <form onSubmit={guardar} className="max-w-md mx-auto bg-white rounded-2xl border border-gray-100 shadow-sm p-6 space-y-3">
+    <form noValidate onSubmit={guardar} className="max-w-md mx-auto bg-white rounded-2xl border border-gray-100 shadow-sm p-6 space-y-3">
       <h2 className="text-2xl font-bold">Mis datos</h2>
       <p className="text-sm text-gray-500">Se usan para llenar tus pedidos automáticamente.</p>
       <Field label="Correo"><input className={`${inputCls} bg-gray-50 text-gray-500`} value={form.email} disabled /></Field>

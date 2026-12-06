@@ -60,7 +60,7 @@ export default function Orders() {
     <div>
       <h1 className="text-[28px] font-extrabold tracking-tight text-gray-900 mb-6">Órdenes</h1>
 
-      <form onSubmit={handleApplyFilters} className="card mb-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end">
+      <form noValidate onSubmit={handleApplyFilters} className="card mb-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end">
         <div>
           <label className="text-xs font-medium text-gray-600 block mb-1">Desde</label>
           <input type="date" className="input" value={filters.from} onChange={(e) => setFilters({ ...filters, from: e.target.value })} />

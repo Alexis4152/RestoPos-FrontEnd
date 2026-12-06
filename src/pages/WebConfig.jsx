@@ -76,6 +76,17 @@ export default function WebConfig() {
       notify('Marca al menos una mesa que se pueda reservar (o elige "Todas")', 'error')
       return
     }
+    // Rangos de las reservaciones (antes los revisaba el navegador).
+    const fueraDeRango = (v, min, max) => String(v ?? '').trim() !== '' && !(Number.isInteger(Number(v)) && Number(v) >= min && Number(v) <= max)
+    const mediaHora = (h) => h && Number(h.split(':')[1]) % 30 !== 0
+    const problema = mediaHora(form.reservaHoraInicio) || mediaHora(form.reservaHoraFin) ? 'Las horas de reservación deben ser en punto o y media (:00 o :30)'
+      : fueraDeRango(form.reservaMaxPersonas, 1, 100) ? 'Máximo de personas: un número entero de 1 a 100'
+      : fueraDeRango(form.reservaAnticipacionHoras, 0, 168) ? 'Anticipación: un número entero de 0 a 168 horas'
+      : fueraDeRango(form.reservaDiasMax, 1, 365) ? 'Días hacia adelante: un número entero de 1 a 365'
+      : fueraDeRango(form.reservaCambiosHoras, 0, 168) ? 'Horas para cambios: un número entero de 0 a 168'
+      : form.reservaRetrasoEnabled && fueraDeRango(form.reservaRetrasoHoras, 0, 72) ? 'Horas de retraso: un número entero de 0 a 72'
+      : null
+    if (problema) { notify(problema, 'error'); return }
     setSaving(true)
     try {
       await updateWebConfig(tiendaId, {
@@ -116,7 +127,7 @@ export default function WebConfig() {
   )
 
   return (
-    <form onSubmit={handleSave} className="max-w-2xl space-y-6">
+    <form noValidate onSubmit={handleSave} className="max-w-2xl space-y-6">
       <div>
         <h1 className="text-[28px] font-extrabold tracking-tight text-gray-900">Página web</h1>
         <p className="text-gray-500 text-sm mt-1">

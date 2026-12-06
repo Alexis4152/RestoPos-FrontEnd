@@ -219,7 +219,7 @@ export default function StoreInfo() {
 
       {/* Sin `required` nativo en Nombre a propósito (ver handleSave): el globo del
           navegador se disparaba antes de que este formulario alcanzara a correr. */}
-      <form onSubmit={handleSave} className="card space-y-4">
+      <form noValidate onSubmit={handleSave} className="card space-y-4">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           {FIELDS.map((f) => (
             <div key={f.key} className={f.textarea ? 'sm:col-span-2' : ''}>

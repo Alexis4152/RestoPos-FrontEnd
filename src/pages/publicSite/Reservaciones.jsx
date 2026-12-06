@@ -297,7 +297,7 @@ function ModalCambios({ slug, r, maxPersonas, onClose, onGuardada }) {
   }
   return (
     <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
-      <form onSubmit={guardar} className="relative bg-white rounded-2xl shadow-xl w-full max-w-lg max-h-[92vh] overflow-y-auto p-5 space-y-4">
+      <form noValidate onSubmit={guardar} className="relative bg-white rounded-2xl shadow-xl w-full max-w-lg max-h-[92vh] overflow-y-auto p-5 space-y-4">
         <ModalCloseButton onClick={onClose} />
         <div className="pr-10">
           <h3 className="text-lg font-bold">Cambiar mi reservación</h3>
@@ -388,7 +388,7 @@ function FormularioReserva({ slug, tienda, opciones, mesa, cliente, clienteToken
   }
 
   return (
-    <form onSubmit={enviar} className="mt-5 space-y-6">
+    <form noValidate onSubmit={enviar} className="mt-5 space-y-6">
       <section className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5 space-y-4">
         <p className="font-semibold">¿Cuándo y cuántos?</p>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

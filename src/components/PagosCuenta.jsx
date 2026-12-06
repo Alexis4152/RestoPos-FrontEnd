@@ -104,7 +104,7 @@ export default function PagosCuenta({ cuenta, ordenCerrada, onCambio }) {
       })}
 
       {accion && (
-        <form onSubmit={confirmar} className="rounded-xl border border-[#E4E1DA] bg-white p-3 space-y-2 text-sm">
+        <form noValidate onSubmit={confirmar} className="rounded-xl border border-[#E4E1DA] bg-white p-3 space-y-2 text-sm">
           <p className="font-bold">
             {accion.tipo === 'cancelar' ? `Cancelar pago de ${fmt(accion.pago.monto)}`
               : `Devolver dinero (${METODOS[accion.pago.metodo]})`}

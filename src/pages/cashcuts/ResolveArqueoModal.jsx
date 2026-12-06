@@ -62,7 +62,7 @@ export default function ResolveArqueoModal({ cut, people, onClose, onSaved }) {
 
   return (
     <Modal title="Resolver diferencia de arqueo" subtitle={`Corte #${cut.id}${cut.cashRegister ? ` · ${cut.cashRegister.name}` : ''} · ${cut.user?.name ?? ''}`} onClose={onClose} wide>
-      <form onSubmit={handleSubmit} className="space-y-4">
+      <form noValidate onSubmit={handleSubmit} className="space-y-4">
         {hasReceive && (
           <div className="bg-gray-50 rounded-lg p-3 space-y-1.5 text-sm">
             <p className="text-xs font-semibold text-gray-600">Al recibir la caja</p>

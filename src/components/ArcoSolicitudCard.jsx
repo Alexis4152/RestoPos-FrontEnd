@@ -51,7 +51,7 @@ export default function ArcoSolicitudCard({ req, onResponder, enMarco = true }) 
       )}
 
       {req.status === 'INFO_REQUESTED' && (
-        <form onSubmit={responder} className="rounded-xl bg-orange-50 border border-orange-200 px-3 py-3 space-y-2">
+        <form noValidate onSubmit={responder} className="rounded-xl bg-orange-50 border border-orange-200 px-3 py-3 space-y-2">
           <p className="text-sm text-orange-900"><strong>Necesitamos esto de tu parte:</strong> {req.infoRequest}</p>
           {req.infoDue && <p className="text-xs text-orange-800">Respóndenos antes del {fmtDia(req.infoDue)}; si no, la solicitud se cierra.</p>}
           {onResponder && (

@@ -63,7 +63,11 @@ export default function Opiniones() {
         </div>
       )}
 
-      <form onSubmit={(e) => { e.preventDefault(); cargar() }} className="card flex flex-wrap items-end gap-3 mb-6">
+      <form noValidate onSubmit={(e) => {
+        e.preventDefault()
+        if (desde && hasta && desde > hasta) { setError('La fecha "Desde" no puede ser posterior a "Hasta"'); return }
+        cargar()
+      }} className="card flex flex-wrap items-end gap-3 mb-6">
         <label className="text-xs text-gray-600">Desde<input type="date" className="input mt-1" value={desde} max={hasta} onChange={(e) => setDesde(e.target.value)} /></label>
         <label className="text-xs text-gray-600">Hasta<input type="date" className="input mt-1" value={hasta} min={desde} onChange={(e) => setHasta(e.target.value)} /></label>
         <label className="text-xs text-gray-600">Estrellas

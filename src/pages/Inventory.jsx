@@ -645,7 +645,7 @@ export default function Inventory() {
           <div className="relative bg-white rounded-xl shadow-xl w-full max-w-lg p-6 max-h-[90vh] overflow-y-auto">
             <ModalCloseButton onClick={() => setShowModal(false)} />
             <h3 className="text-lg font-bold mb-4 pr-10">{editProduct ? 'Editar producto' : 'Nuevo producto'}</h3>
-            <form onSubmit={handleSave} className="space-y-3">
+            <form noValidate onSubmit={handleSave} className="space-y-3">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div><label className="text-xs font-medium text-gray-600">Nombre <span className={fieldErrors.name ? 'text-red-600' : ''}>*</span></label>
                   <input className="input" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
@@ -736,7 +736,7 @@ export default function Inventory() {
             <ModalCloseButton onClick={() => setAdjustModal(null)} />
             <h3 className="text-lg font-bold mb-1 pr-10">Ajustar stock</h3>
             <p className="text-sm text-gray-500 mb-4">{adjustModal.name} — actual: {adjustModal.stock} {adjustModal.unit} · mínimo: {adjustModal.minStock} {adjustModal.unit}</p>
-            <form onSubmit={handleAdjust} className="space-y-3">
+            <form noValidate onSubmit={handleAdjust} className="space-y-3">
               <div>
                 <label className="text-xs font-medium text-gray-600 block mb-1">¿Qué quieres hacer? *</label>
                 <div className={`grid gap-2 ${isAdmin ? 'grid-cols-2' : 'grid-cols-1'}`}>
@@ -812,7 +812,7 @@ export default function Inventory() {
                   Un código de barras repetido (contra el catálogo o dentro del mismo archivo) se reporta como error,
                   nunca actualiza el producto existente.
                 </p>
-                <form onSubmit={handleBulkImportSubmit} className="space-y-3">
+                <form noValidate onSubmit={handleBulkImportSubmit} className="space-y-3">
                   <input
                     type="file" accept=".xlsx"
                     onChange={(e) => setBulkImportFile(e.target.files?.[0] || null)}

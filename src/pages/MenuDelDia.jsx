@@ -406,7 +406,7 @@ function NuevoMenuModal({ nuevo, setNuevo, busy, onCrear, menus, totalPlatillos 
   ]
   return (
     <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
-      <form role="dialog" aria-modal="true" aria-labelledby="nuevo-menu-titulo"
+      <form noValidate role="dialog" aria-modal="true" aria-labelledby="nuevo-menu-titulo"
         onSubmit={(e) => { e.preventDefault(); onCrear() }}
         className="relative bg-white rounded-2xl shadow-xl w-full max-w-md p-6 space-y-4">
         <ModalCloseButton onClick={() => setNuevo(null)} />

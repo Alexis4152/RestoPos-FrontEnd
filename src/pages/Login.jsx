@@ -69,9 +69,11 @@ export default function Login() {
   async function handleSubmit(e) {
     e.preventDefault()
     setError('')
+    if (!form.email.trim() || !form.password) { setError('Escribe tu correo y tu contraseña'); return }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) { setError('Escribe un correo válido, por ejemplo tu@correo.com'); return }
     setLoading(true)
     try {
-      const u = await login(form.email, form.password)
+      const u = await login(form.email.trim(), form.password)
       // El repartidor no usa el punto de venta: se va directo a la página web de su tienda
       // (su sesión ya sirve ahí); si la tienda no la tiene activa, PrivateRoute le avisa.
       // replace: el login NO queda en el historial, así que "atrás" no regresa a él.
@@ -101,7 +103,7 @@ export default function Login() {
 
   return (
     <AuthLayout titulo="Inicia sesión" subtitulo="Entra con tu correo y contraseña.">
-      <form onSubmit={handleSubmit} className="space-y-5">
+      <form noValidate onSubmit={handleSubmit} className="space-y-5">
         {/* Solo el aviso de una ventana próxima. En curso, quien ve este formulario es el super
             admin con su enlace (/login?admin): a él no se le muestra leyenda. */}
         {maintenanceWindow && !maintenanceActive && (
@@ -114,7 +116,7 @@ export default function Login() {
         <div className="space-y-1.5">
           <label htmlFor="login-email" className="block text-sm font-bold text-gray-900">Correo electrónico</label>
           <input id="login-email" type="email" autoComplete="username" className={authInput} placeholder="tu@correo.com"
-            value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} required />
+            value={form.email} onChange={(e) => { setForm({ ...form, email: e.target.value }); setError('') }} />
         </div>
         <div className="space-y-1.5">
           <div className="flex items-baseline justify-between">
@@ -122,7 +124,7 @@ export default function Login() {
             <Link to="/forgot-password" className="text-[13px] font-bold text-purple-700 hover:underline">¿La olvidaste?</Link>
           </div>
           <PasswordInput id="login-pass" autoComplete="current-password" className={authInput} placeholder="Tu contraseña"
-            value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} required />
+            value={form.password} onChange={(e) => { setForm({ ...form, password: e.target.value }); setError('') }} />
         </div>
 
         <button type="submit" className={authBoton} disabled={loading}>

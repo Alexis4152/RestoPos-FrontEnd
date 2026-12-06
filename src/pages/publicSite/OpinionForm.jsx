@@ -78,7 +78,7 @@ export default function OpinionForm({ cuenta, onEnviar, compacto = false }) {
   }
 
   return (
-    <form onSubmit={enviar} className="space-y-4">
+    <form noValidate onSubmit={enviar} className="space-y-4">
       {encabezado}
       <div>
         <p className="font-semibold">¿Cómo estuvo tu experiencia? *</p>

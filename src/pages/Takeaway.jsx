@@ -349,7 +349,7 @@ export default function Takeaway() {
           <div className="relative bg-white rounded-xl shadow-xl w-full max-w-md p-6 max-h-[90vh] overflow-y-auto">
             <ModalCloseButton onClick={() => setShowNewModal(false)} />
             <h3 className="text-lg font-bold mb-4 pr-10">Nuevo pedido</h3>
-            <form onSubmit={handleNewOrder} className="space-y-3">
+            <form noValidate onSubmit={handleNewOrder} className="space-y-3">
               <fieldset>
                 <legend className="text-xs font-medium text-gray-600 mb-1.5">Tipo de pedido</legend>
                 <div className="grid grid-cols-2 gap-2">

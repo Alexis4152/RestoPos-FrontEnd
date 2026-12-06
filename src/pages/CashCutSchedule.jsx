@@ -58,7 +58,7 @@ export default function CashCutSchedule() {
         horario lo hace, una vez al día.
       </p>
 
-      <form onSubmit={handleSave} className="card space-y-4">
+      <form noValidate onSubmit={handleSave} className="card space-y-4">
         <label className="flex items-center gap-2 text-sm text-gray-700">
           <input type="checkbox" checked={form.enabled} onChange={(e) => setForm({ ...form, enabled: e.target.checked })} />
           Cierre automático activado

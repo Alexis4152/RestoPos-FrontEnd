@@ -384,7 +384,7 @@ export default function SelectTienda() {
           <div className="relative bg-white rounded-xl shadow-xl w-full max-w-sm p-6">
             <ModalCloseButton onClick={() => !uploadingLogo && closeModal()} />
             <h3 className="text-lg font-bold mb-4 pr-10">{editTienda ? 'Editar tienda' : 'Nueva tienda'}</h3>
-            <form onSubmit={handleSave} className="space-y-3">
+            <form noValidate onSubmit={handleSave} className="space-y-3">
               <div>
                 <label className="text-xs font-medium text-gray-600">Nombre *</label>
                 <input className="input" maxLength={150} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} autoFocus />

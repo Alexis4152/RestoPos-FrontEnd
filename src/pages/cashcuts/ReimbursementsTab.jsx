@@ -176,7 +176,7 @@ function PayReimbursementModal({ reimbursement, onClose, onPaid }) {
 
   return (
     <Modal title="Pagar reembolso" onClose={onClose} wide>
-      <form onSubmit={handleSubmit} className="space-y-4">
+      <form noValidate onSubmit={handleSubmit} className="space-y-4">
         <div className="bg-gray-50 rounded-lg p-3">
           <div className="flex justify-between font-bold"><span>{reimbursement.person?.name}</span><span>{fmt(amount)}</span></div>
           {reimbursement.reason && <p className="text-sm text-gray-600">{reimbursement.reason}</p>}

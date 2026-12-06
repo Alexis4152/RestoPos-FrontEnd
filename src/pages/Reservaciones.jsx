@@ -363,6 +363,12 @@ function ModalNueva({ mesas, zonas, fechaInicial, onClose, onCreada }) {
       notify('Captura nombre, teléfono, día y hora', 'error')
       return
     }
+    const problema = form.fecha < ymd() ? 'El día no puede ser anterior a hoy'
+      : Number(form.hora.split(':')[1]) % 15 !== 0 ? 'La hora debe ser en cuartos de hora (:00, :15, :30 o :45)'
+      : !(Number.isInteger(Number(form.personas)) && Number(form.personas) >= 1 && Number(form.personas) <= 100) ? 'Las personas deben ser de 1 a 100'
+      : form.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim()) ? 'Revisa el correo'
+      : null
+    if (problema) { notify(problema, 'error'); return }
     setSaving(true)
     try {
       const r = await createReservacion({
@@ -382,7 +388,7 @@ function ModalNueva({ mesas, zonas, fechaInicial, onClose, onCreada }) {
 
   return (
     <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[60] p-4">
-      <form onSubmit={guardar} className="relative bg-white rounded-xl shadow-xl w-full max-w-2xl max-h-[92vh] overflow-y-auto p-6">
+      <form noValidate onSubmit={guardar} className="relative bg-white rounded-xl shadow-xl w-full max-w-2xl max-h-[92vh] overflow-y-auto p-6">
         <ModalCloseButton onClick={onClose} />
         <h3 className="text-lg font-bold pr-10">Nueva reservación</h3>
         <p className="text-sm text-gray-500">Para clientes que llaman o vienen a reservar. Queda confirmada.</p>

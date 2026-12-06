@@ -38,7 +38,7 @@ export function RegisterFormModal({ register, onClose, onSaved }) {
 
   return (
     <Modal title={register ? 'Editar caja' : 'Nueva caja'} onClose={onClose}>
-      <form onSubmit={handleSubmit} className="space-y-4">
+      <form noValidate onSubmit={handleSubmit} className="space-y-4">
         <div>
           <label htmlFor="register-name" className="text-xs font-medium text-gray-600 block mb-1">Nombre</label>
           <input id="register-name" className="input" value={name} autoFocus onChange={(e) => setName(e.target.value)} placeholder="Ej. Caja 2 · Terraza" />
@@ -139,7 +139,7 @@ export function ClosedMovementModal({ register, initialType, people, excess, onC
       subtitle={receiving ? 'De lo que quedó en la caja y no forma parte de tu fondo.' : 'Movimiento entre turnos. Lo verá el siguiente cajero al recibir.'}
       onClose={onClose} wide
     >
-      <form onSubmit={handleSubmit} className="space-y-4">
+      <form noValidate onSubmit={handleSubmit} className="space-y-4">
         <div role="tablist" aria-label="Tipo de movimiento" className="grid grid-cols-2 gap-1 p-1 bg-gray-100 rounded-xl">
           {(receiving
             ? [{ key: 'EXPENSE', label: 'Gasto' }, { key: 'WITHDRAWAL', label: 'Retiro' }]
@@ -278,7 +278,7 @@ export function ForceCloseModal({ register, people, onClose, onSaved }) {
 
   return (
     <Modal title={`Forzar cierre · ${register.name}`} subtitle={`Corte #${cut.id} de ${cut.userName} · efectivo esperado ${fmt(cut.expectedCash)}`} onClose={onClose} wide>
-      <form onSubmit={handleSubmit} className="space-y-4">
+      <form noValidate onSubmit={handleSubmit} className="space-y-4">
         <fieldset className="space-y-2">
           <legend className="text-xs font-medium text-gray-600 mb-1">¿Cómo se contó el efectivo?</legend>
           {[
@@ -396,7 +396,7 @@ export function ResolveHandoverModal({ handover, people, onClose, onSaved }) {
       subtitle={`${handover.registerName ?? 'Caja'} · de ${handover.fromUserName ?? '—'} (${fmtDate(handover.fromClosedAt)}) a ${handover.toUserName} (${fmtDate(handover.toOpenedAt)})`}
       onClose={onClose} wide
     >
-      <form onSubmit={handleSubmit} className="space-y-4">
+      <form noValidate onSubmit={handleSubmit} className="space-y-4">
         <div className="bg-gray-50 rounded-lg p-3 space-y-1.5 text-sm">
           <SummaryRow label="Debía recibir">{fmt(handover.expected)}</SummaryRow>
           <SummaryRow label={`Contó ${handover.toUserName}`}>{fmt(handover.received)}</SummaryRow>

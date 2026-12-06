@@ -197,7 +197,7 @@ function PayShortageModal({ shortage, full, onClose, onPaid }) {
 
   return (
     <Modal title={full ? 'Pagar faltante' : 'Abonar al faltante'} subtitle={`${shortage.person?.name} · ${shortage.registerName ?? 'Caja'}${shortage.sourceCutId ? ` · corte #${shortage.sourceCutId}` : ''}`} onClose={onClose} wide>
-      <form onSubmit={handleSubmit} className="space-y-4">
+      <form noValidate onSubmit={handleSubmit} className="space-y-4">
         <div className="bg-gray-50 rounded-lg p-3 space-y-1.5 text-sm">
           <SummaryRow label="Faltante">{fmt(shortage.amount)}</SummaryRow>
           <SummaryRow label="Ya abonado"><span className="text-green-700">{fmt(shortage.paidAmount)}</span></SummaryRow>

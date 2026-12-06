@@ -241,6 +241,9 @@ function TablesDetallado() {
     const errors = {}
     if (!form.numero.trim()) errors.numero = 'El número/nombre es obligatorio'
     if (!form.zonaId) errors.zonaId = 'Debes elegir una zona'
+    if (String(form.capacidad ?? '').trim() && !(Number.isInteger(Number(form.capacidad)) && Number(form.capacidad) >= 1)) {
+      errors.capacidad = 'Debe ser un número entero de 1 o más'
+    }
     if (Object.keys(errors).length > 0) { setFieldErrors(errors); notify('Revisa los campos marcados en rojo', 'error'); return }
     setLoading(true)
     try {
@@ -662,7 +665,7 @@ function TablesDetallado() {
           <div className="relative bg-white rounded-2xl shadow-xl w-full max-w-sm p-6">
             <ModalCloseButton onClick={() => setShowModal(false)} />
             <h3 className="text-lg font-extrabold mb-4 pr-10">{editTable ? 'Editar mesa' : 'Nueva mesa'}</h3>
-            <form onSubmit={handleSave} className="space-y-3">
+            <form noValidate onSubmit={handleSave} className="space-y-3">
               <div>
                 <label htmlFor="mesa-numero" className="text-xs font-semibold text-gray-700">Número/nombre <span className={fieldErrors.numero ? 'text-red-600' : ''}>*</span></label>
                 <input id="mesa-numero" className="input" value={form.numero} onChange={(e) => setForm({ ...form, numero: e.target.value })} />
@@ -679,6 +682,7 @@ function TablesDetallado() {
               <div>
                 <label htmlFor="mesa-cap" className="text-xs font-semibold text-gray-700">Lugares (capacidad)</label>
                 <input id="mesa-cap" className="input" type="number" min="1" value={form.capacidad} onChange={(e) => setForm({ ...form, capacidad: e.target.value })} />
+                {fieldErrors.capacidad && <p className="text-red-600 text-xs mt-1">{fieldErrors.capacidad}</p>}
                 <p className="text-xs text-gray-500 mt-1">Se dibujan como figuras alrededor de la mesa.</p>
               </div>
 
@@ -697,7 +701,7 @@ function TablesDetallado() {
           <div className="relative bg-white rounded-2xl shadow-xl w-full max-w-sm p-6">
             <ModalCloseButton onClick={() => setShowZonaModal(false)} />
             <h3 className="text-lg font-extrabold mb-4 pr-10">{editZona ? 'Editar zona' : 'Nueva zona'}</h3>
-            <form onSubmit={handleSaveZona} className="space-y-3">
+            <form noValidate onSubmit={handleSaveZona} className="space-y-3">
               <div>
                 <label htmlFor="zona-nombre" className="text-xs font-semibold text-gray-700">Nombre <span className={zonaFieldError ? 'text-red-600' : ''}>*</span></label>
                 <input id="zona-nombre" className="input" autoFocus placeholder="Ej. Terraza" value={zonaNombre}

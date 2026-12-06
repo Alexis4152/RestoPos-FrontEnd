@@ -175,7 +175,7 @@ export function ReceiveModal({ register, people, onRefresh, onBack, onClose, onO
 
   return (
     <Modal title={`Recibir ${register.name}`} subtitle="Cuenta el efectivo antes de empezar a cobrar." onClose={onClose} wide>
-      <form onSubmit={handleSubmit} className="space-y-4">
+      <form noValidate onSubmit={handleSubmit} className="space-y-4">
         {expected != null ? (
           <div className="bg-gray-50 rounded-lg p-3 space-y-2">
             <p className="text-xs font-semibold text-gray-600">Por qué recibes esta cantidad</p>

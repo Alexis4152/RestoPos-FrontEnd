@@ -177,11 +177,11 @@ export default function Maintenance() {
           </div>
 
           {current.phase === 'ACTIVE' ? (
-            <form onSubmit={handleExtend} className="border-t border-gray-100 pt-4 space-y-2">
+            <form noValidate onSubmit={handleExtend} className="border-t border-gray-100 pt-4 space-y-2">
               <label className="block text-sm font-medium text-gray-700">Prolongar hasta</label>
               <div className="flex gap-2">
                 <input
-                  type="datetime-local" className="input" required
+                  type="datetime-local" className="input"
                   value={newEndAt}
                   min={masTarde(ahoraLocal(), String(current.endAt).slice(0, 16))}
                   onChange={(e) => setNewEndAt(e.target.value)}
@@ -198,12 +198,12 @@ export default function Maintenance() {
           )}
         </div>
       ) : (
-        <form onSubmit={handleSchedule} className="card space-y-4">
+        <form noValidate onSubmit={handleSchedule} className="card space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">Inicio</label>
               <input
-                type="datetime-local" className="input" required
+                type="datetime-local" className="input"
                 value={form.startAt}
                 min={ahoraLocal()}
                 onChange={(e) => setForm({ ...form, startAt: e.target.value })}
@@ -212,7 +212,7 @@ export default function Maintenance() {
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">Fin estimado</label>
               <input
-                type="datetime-local" className="input" required
+                type="datetime-local" className="input"
                 value={form.endAt}
                 min={form.startAt ? masTarde(ahoraLocal(), form.startAt) : ahoraLocal()}
                 onChange={(e) => setForm({ ...form, endAt: e.target.value })}

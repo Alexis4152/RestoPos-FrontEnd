@@ -226,7 +226,7 @@ export default function Categories() {
             <h3 className="text-lg font-bold mb-4 pr-10">{editCategory ? 'Editar categoría' : 'Nueva categoría'}</h3>
             {/* Sin `required` nativo a propósito (ver validateCategoryForm): el globo del
                 navegador se disparaba antes de que este formulario alcanzara a correr. */}
-            <form onSubmit={handleSave} className="space-y-3">
+            <form noValidate onSubmit={handleSave} className="space-y-3">
               <div>
                 <label className="text-xs font-medium text-gray-600">Nombre <span className={fieldErrors.name ? 'text-red-600' : ''}>*</span></label>
                 <input className="input" autoFocus value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />

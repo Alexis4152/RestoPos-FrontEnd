@@ -99,7 +99,7 @@ export default function MailSettings() {
         página web y reservaciones.
       </p>
 
-      <form onSubmit={handleSave} className="card space-y-4">
+      <form noValidate onSubmit={handleSave} className="card space-y-4">
         <label className="flex items-center gap-2 text-sm text-gray-700 cursor-pointer">
           <input type="checkbox" checked={form.enabled} onChange={(e) => setForm({ ...form, enabled: e.target.checked })} />
           <span className="font-semibold">Envío de correo habilitado</span>

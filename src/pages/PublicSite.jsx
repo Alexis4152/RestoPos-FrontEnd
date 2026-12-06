@@ -1011,7 +1011,7 @@ function CartDrawer({ slug, tienda, cart, total, checkout, setCheckout, setQty, 
             </div>
           </>
         ) : paraReserva ? (
-          <form onSubmit={enviarReserva} className="flex-1 flex flex-col min-h-0">
+          <form noValidate onSubmit={enviarReserva} className="flex-1 flex flex-col min-h-0">
             <div className="flex-1 overflow-y-auto p-5 space-y-4">
               <div className="rounded-xl bg-blue-50 border border-blue-200 p-3 text-sm text-blue-900">
                 <p className="font-semibold">Para tu reservación</p>
@@ -1032,7 +1032,7 @@ function CartDrawer({ slug, tienda, cart, total, checkout, setCheckout, setQty, 
             </div>
           </form>
         ) : (
-          <form onSubmit={enviar} className="flex-1 flex flex-col min-h-0">
+          <form noValidate onSubmit={enviar} className="flex-1 flex flex-col min-h-0">
             <div className="flex-1 overflow-y-auto p-5 space-y-5">
               <div>
                 <p className="font-semibold mb-2">¿Cómo lo quieres?</p>

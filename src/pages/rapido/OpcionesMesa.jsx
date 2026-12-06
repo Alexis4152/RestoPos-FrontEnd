@@ -188,7 +188,7 @@ export default function OpcionesMesa({ mesa, ordenId, onCambio, onCerrada, compa
             )}
 
             {vista === 'editar' && (
-              <form onSubmit={guardarEdicion} className="space-y-3">
+              <form noValidate onSubmit={guardarEdicion} className="space-y-3">
                 <label className="block">
                   <span className="text-xs font-semibold text-gray-600">Número / nombre *</span>
                   <input className="input" maxLength={20} value={form.numero} onChange={(e) => setForm({ ...form, numero: e.target.value })} />

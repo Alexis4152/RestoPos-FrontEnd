@@ -294,7 +294,7 @@ export default function Users() {
         <button className="btn-primary" onClick={openNew}>+ Nuevo usuario</button>
       </div>
 
-      <form onSubmit={handleApplyFilters} className="card mb-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end">
+      <form noValidate onSubmit={handleApplyFilters} className="card mb-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end">
         <div>
           <label className="text-xs font-medium text-gray-600 block mb-1">Desde</label>
           <input type="date" className="input" value={filters.from} onChange={(e) => setFilters({ ...filters, from: e.target.value })} />
@@ -388,7 +388,7 @@ export default function Users() {
                 del navegador (globo/tooltip fuera del estilo de la app, y que además no
                 sabe que la contraseña solo es obligatoria al crear) — en su lugar,
                 validateUserForm + fieldErrors dan el mismo feedback con el estilo propio. */}
-            <form onSubmit={handleSave} className="space-y-3">
+            <form noValidate onSubmit={handleSave} className="space-y-3">
               <div>
                 <label className="text-xs font-medium text-gray-600">Nombre <span className={fieldErrors.name ? 'text-red-600' : ''}>*</span></label>
                 <input className="input" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
