@@ -148,8 +148,8 @@ export function downloadDayReportExcel(cutId) {
  */
 export const resendDayReport = (cutId) => api.post(`/cash-cuts/${cutId}/day-report/resend`)
 
-/** Horario global del cierre automático de cortes ({ closeHour, closeMinute, enabled }). Solo SUPER_ADMIN. */
+/** Tiendas con su hora de cierre automático ([{ id, name, isActive, cashCloseTime }]). Solo SUPER_ADMIN. */
 export const getCashCutSchedule = () => api.get('/cash-cuts/schedule')
 
-/** Actualiza el horario global del cierre automático de cortes. Solo SUPER_ADMIN. */
-export const updateCashCutSchedule = (data) => api.put('/cash-cuts/schedule', data)
+/** Cambia la hora de cierre automático de una tienda ("HH:mm", o null para quitarla). Solo SUPER_ADMIN. */
+export const updateCashCutSchedule = (tiendaId, time) => api.put(`/cash-cuts/schedule/${tiendaId}`, { time })

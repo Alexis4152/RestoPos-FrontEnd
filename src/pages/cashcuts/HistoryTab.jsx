@@ -22,7 +22,7 @@ const closedByLabel = (c) => c.status !== 'CLOSED' ? '—' : (c.closedBy?.name ?
  * - Enviado: salió al hacer la caja su "Corte de fin de día".
  * - Enviado automático: la caja no hizo su fin de día y lo mandó el job nocturno.
  * - Reenviado: alguien lo reenvió a mano desde este historial.
- * - Reintentando / No enviado: el correo falló (reintenta cada 5 min hasta las 5 a. m.).
+ * - Reintentando / No enviado: el correo falló (reintenta cada 5 min hasta las 8 a. m., mínimo 3 horas).
  */
 function dayReportBadge(r) {
   const to = r.sentTo ? ` a ${r.sentTo.split(',').join(', ')}` : ''

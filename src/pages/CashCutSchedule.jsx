@@ -2,94 +2,112 @@ import { useEffect, useState } from 'react'
 import { getCashCutSchedule, updateCashCutSchedule } from '../api/cashCuts'
 import { useNotify } from '../context/NotifyContext'
 
-const HOURS = Array.from({ length: 24 }, (_, i) => i)
-const MINUTES = Array.from({ length: 60 }, (_, i) => i)
-const pad2 = (n) => String(n).padStart(2, '0')
-
 /**
- * Pantalla "Cierre automático de cortes" (Configuración → solo SUPER_ADMIN): administra el
- * horario global (una sola fila, aplica a TODAS las tiendas por igual — no hay un horario
- * por tienda) en el que {@code CashCutAutoCloseJob} cierra automáticamente cualquier corte
- * de caja que haya quedado abierto ese día, y manda el reporte Excel consolidado a los
- * administradores de cada tienda afectada.
+ * Pantalla "Cierre automático de cortes" (Configuración → solo SUPER_ADMIN): la hora de
+ * cierre automático de CADA tienda. A esa hora el sistema cierra los cortes de la tienda que
+ * sigan abiertos y manda el reporte de fin de día de las cajas que no lo hicieron con su
+ * botón "Corte de fin de día". Hora vacía = la tienda no tiene cierre automático.
  *
- * Deliberadamente distinto del cierre manual (botón "Cerrar corte" en Cortes de Caja): ese
- * cierre nunca manda correo por su cuenta — solo este job diario lo hace, una vez, agrupando
- * TODOS los cortes cerrados en el día (manuales y automáticos).
+ * Cada fila se guarda por separado (con confirmación). Al cambiar la hora, el siguiente
+ * cierre es la próxima vez que llegue esa hora, nunca en ese momento.
  */
 export default function CashCutSchedule() {
-  const { notify } = useNotify()
-  const [form, setForm] = useState(null)
+  const { notify, confirmDialog } = useNotify()
+  const [tiendas, setTiendas] = useState([])
+  // Hora escrita en cada fila (aún sin guardar), por id de tienda.
+  const [draft, setDraft] = useState({})
   const [loading, setLoading] = useState(true)
-  const [saving, setSaving] = useState(false)
+  const [savingId, setSavingId] = useState(null)
 
   useEffect(() => {
     getCashCutSchedule().then((r) => {
-      const s = r.data.data
-      setForm({ closeHour: s.closeHour, closeMinute: s.closeMinute, enabled: s.enabled })
+      const list = r.data.data || []
+      setTiendas(list)
+      setDraft(Object.fromEntries(list.map((t) => [t.id, t.cashCloseTime || ''])))
     }).finally(() => setLoading(false))
   }, [])
 
-  async function handleSave(e) {
-    e.preventDefault()
-    setSaving(true)
+  async function handleSave(t) {
+    const value = draft[t.id] || null
+    const ok = await confirmDialog(
+      value
+        ? `¿Cambiar el cierre automático de ${t.name} a las ${value}? El siguiente cierre será la próxima vez que llegue esa hora.`
+        : `¿Quitar el cierre automático de ${t.name}? Sus cortes abiertos ya no se cerrarán solos ni saldrá el reporte de fin de día de las cajas que no lo hagan.`,
+      { confirmText: value ? 'Guardar hora' : 'Quitar cierre automático', danger: !value }
+    )
+    if (!ok) return
+    setSavingId(t.id)
     try {
-      const res = await updateCashCutSchedule(form)
-      const s = res.data.data
-      setForm({ closeHour: s.closeHour, closeMinute: s.closeMinute, enabled: s.enabled })
-      notify('Horario actualizado', 'success')
+      const res = await updateCashCutSchedule(t.id, value)
+      const saved = res.data.data
+      setTiendas((prev) => prev.map((x) => (x.id === t.id ? saved : x)))
+      setDraft((prev) => ({ ...prev, [t.id]: saved.cashCloseTime || '' }))
+      notify(value ? `Hora de cierre de ${t.name} guardada` : `Se quitó el cierre automático de ${t.name}`, 'success')
     } catch (err) {
-      notify(err.response?.data?.message ?? 'No se pudo guardar el horario', 'error')
+      notify(err.response?.data?.message ?? 'No se pudo guardar la hora de cierre', 'error')
     } finally {
-      setSaving(false)
+      setSavingId(null)
     }
   }
 
-  if (loading || !form) return <p className="text-gray-400 text-sm">Cargando...</p>
+  if (loading) return <p className="text-gray-400 text-sm">Cargando...</p>
 
   return (
-    <div className="max-w-xl">
+    <div className="max-w-3xl">
       <h1 className="text-[28px] font-extrabold tracking-tight text-gray-900 mb-1">Cierre automático de cortes</h1>
       <p className="text-gray-500 text-sm mb-6">
-        A esta hora, todos los días, el sistema cierra automáticamente cualquier corte de caja que
-        haya quedado abierto (en cualquier tienda) y manda un reporte de cierre en Excel a los
-        administradores de cada tienda afectada — junto con los cortes que ya se hubieran cerrado
-        a mano ese mismo día. El cierre manual nunca manda ese correo por su cuenta; solo este
-        horario lo hace, una vez al día.
+        Cada tienda tiene su propia hora. A esa hora, todos los días, el sistema cierra los cortes de la tienda que
+        sigan abiertos y manda el reporte de fin de día de las cajas que no lo hicieron. Si el servidor estaba apagado a
+        esa hora, se cierra al volver (hasta 2 horas después). Lo que pasa antes de las 4:00 a. m. cuenta para el día
+        anterior. Deja la hora vacía para que una tienda no tenga cierre automático.
       </p>
 
-      <form noValidate onSubmit={handleSave} className="card space-y-4">
-        <label className="flex items-center gap-2 text-sm text-gray-700">
-          <input type="checkbox" checked={form.enabled} onChange={(e) => setForm({ ...form, enabled: e.target.checked })} />
-          Cierre automático activado
-        </label>
-
-        <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">Hora de cierre</label>
-          <div className="flex items-center gap-2">
-            <select className="input !w-auto" value={form.closeHour}
-              onChange={(e) => setForm({ ...form, closeHour: Number(e.target.value) })}>
-              {HOURS.map((h) => <option key={h} value={h}>{pad2(h)}</option>)}
-            </select>
-            <span className="text-gray-400">:</span>
-            <select className="input !w-auto" value={form.closeMinute}
-              onChange={(e) => setForm({ ...form, closeMinute: Number(e.target.value) })}>
-              {MINUTES.map((m) => <option key={m} value={m}>{pad2(m)}</option>)}
-            </select>
-            <span className="text-sm text-gray-400">(hora del servidor)</span>
-          </div>
-        </div>
-
-        {!form.enabled && (
-          <p className="text-xs text-amber-600 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
-            El cierre automático está desactivado: un corte que alguien olvide cerrar se queda abierto indefinidamente.
-          </p>
-        )}
-
-        <button className="btn-primary" disabled={saving}>
-          {saving ? 'Guardando...' : 'Guardar horario'}
-        </button>
-      </form>
+      <div className="card !p-0 overflow-x-auto">
+        <table className="w-full text-sm">
+          <thead>
+            <tr className="text-left text-gray-500 border-b border-gray-100">
+              <th className="px-4 py-3 font-medium">Tienda</th>
+              <th className="px-4 py-3 font-medium">Hora de cierre</th>
+              <th className="px-4 py-3" />
+            </tr>
+          </thead>
+          <tbody>
+            {tiendas.map((t) => {
+              const value = draft[t.id] ?? ''
+              const changed = value !== (t.cashCloseTime || '')
+              return (
+                <tr key={t.id} className="border-b border-gray-50 last:border-0">
+                  <td className="px-4 py-3">
+                    <span className="font-medium text-gray-900">{t.name}</span>
+                    {!t.isActive && <span className="ml-2 text-xs text-gray-400">(inactiva)</span>}
+                    {!t.cashCloseTime && <p className="text-xs text-amber-600">Sin cierre automático</p>}
+                  </td>
+                  <td className="px-4 py-3">
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="time" className="input !w-auto" aria-label={`Hora de cierre de ${t.name}`}
+                        value={value}
+                        onChange={(e) => setDraft((prev) => ({ ...prev, [t.id]: e.target.value }))}
+                      />
+                      {value && (
+                        <button type="button" className="text-xs text-red-600 hover:underline" disabled={savingId === t.id}
+                          onClick={() => setDraft((prev) => ({ ...prev, [t.id]: '' }))}>
+                          Quitar
+                        </button>
+                      )}
+                    </div>
+                  </td>
+                  <td className="px-4 py-3 text-right">
+                    <button type="button" className="btn-primary" disabled={!changed || savingId === t.id} onClick={() => handleSave(t)}>
+                      {savingId === t.id ? 'Guardando...' : 'Guardar'}
+                    </button>
+                  </td>
+                </tr>
+              )
+            })}
+          </tbody>
+        </table>
+      </div>
     </div>
   )
 }
