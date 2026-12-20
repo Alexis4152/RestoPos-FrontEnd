@@ -4,9 +4,12 @@ import {
   scheduleMaintenanceWindow,
   extendMaintenanceWindow,
   cancelMaintenanceWindow,
+  finishMaintenanceWindow,
 } from '../api/maintenance'
+import { getLoginTheme, updateLoginTheme } from '../api/loginTheme'
 import { useNotify } from '../context/NotifyContext'
 import { scheduledMaintenanceMessage, activeMaintenanceMessage } from '../utils/maintenanceMessages'
+import { getMonthTheme, mexicoNow } from '../utils/loginThemes'
 
 /** La hora actual en el formato de `datetime-local` (hora local, "AAAA-MM-DDTHH:mm"), para el `min`. */
 function ahoraLocal() {
@@ -27,7 +30,10 @@ const masTarde = (a, b) => (a > b ? a : b)
  *
  * Solo puede haber UNA ventana relevante a la vez: mientras exista una programada o en
  * curso, este formulario se oculta y en su lugar se muestra esa ventana con sus acciones
- * (prolongar si ya está en curso, cancelar si todavía no empieza).
+ * (prolongar o terminar ahora si ya está en curso, cancelar si todavía no empieza).
+ *
+ * Aquí también se prende o apaga el tema de temporada de las pantallas de acceso (igual
+ * para todas las tiendas, ver `useLoginTheme`).
  */
 export default function Maintenance() {
   const { notify, confirmDialog } = useNotify()
@@ -49,6 +55,54 @@ export default function Maintenance() {
   }
 
   useEffect(() => { load() }, [])
+
+  // Tema de temporada de las pantallas de acceso (ver utils/loginThemes.js): undefined = cargando.
+  const [seasonal, setSeasonal] = useState(undefined)
+  const [savingSeasonal, setSavingSeasonal] = useState(false)
+  const nowMx = mexicoNow()
+  const currentSeason = getMonthTheme(nowMx.month, nowMx.year)
+
+  useEffect(() => {
+    getLoginTheme()
+      .then((r) => setSeasonal(r.data.data?.seasonalEnabled !== false))
+      .catch(() => setSeasonal(true))
+  }, [])
+
+  async function handleToggleSeasonal() {
+    const next = !seasonal
+    const question = next
+      ? `¿Activar el tema de temporada en el inicio de sesión de TODAS las tiendas? Este mes se verá "${currentSeason.title}".`
+      : '¿Desactivar el tema de temporada? El inicio de sesión de TODAS las tiendas mostrará la carta sin adornos.'
+    if (!(await confirmDialog(question, { confirmText: next ? 'Activar' : 'Desactivar' }))) return
+    setSavingSeasonal(true)
+    try {
+      await updateLoginTheme(next)
+      setSeasonal(next)
+      notify(next ? 'Tema de temporada activado' : 'Tema de temporada desactivado', 'success')
+    } catch (err) {
+      notify(err.response?.data?.message || 'No se pudo cambiar el tema del inicio de sesión', 'error')
+    } finally {
+      setSavingSeasonal(false)
+    }
+  }
+
+  async function handleFinish() {
+    if (!(await confirmDialog(
+      '¿Terminar el mantenimiento ahora? El sistema se desbloquea de inmediato para TODAS las tiendas y el aviso desaparece del Login.',
+      { confirmText: 'Terminar ahora', danger: true }
+    ))) return
+    setSaving(true)
+    setError('')
+    try {
+      await finishMaintenanceWindow(current.id)
+      notify('Mantenimiento terminado', 'success')
+      load()
+    } catch (err) {
+      setError(err.response?.data?.message || 'No se pudo terminar el mantenimiento')
+    } finally {
+      setSaving(false)
+    }
+  }
 
   async function handleSchedule(e) {
     e.preventDefault()
@@ -153,6 +207,33 @@ export default function Maintenance() {
         </div>
       </div>
 
+      {/* Tema de temporada de las pantallas de acceso: cambia solo cada 1° de mes (hora de México). */}
+      <div className="card mb-4 flex items-start justify-between gap-4">
+        <div>
+          <p className="text-sm font-semibold text-gray-900">🎉 Tema de temporada en el inicio de sesión</p>
+          <p className="text-xs text-gray-500 mt-1">
+            Viste la carta del inicio de sesión (y de Olvidé y Restablecer contraseña) con la festividad del mes;
+            cambia sola el día 1°, hora de México. Este mes: <span className="font-medium text-gray-700">{currentSeason.title}</span>.
+            Apagado, todas las tiendas ven la carta sin adornos.
+          </p>
+        </div>
+        {seasonal === undefined ? (
+          <span className="text-xs text-gray-400 shrink-0">Cargando...</span>
+        ) : (
+          <button
+            type="button"
+            role="switch"
+            aria-checked={seasonal}
+            aria-label="Tema de temporada en el inicio de sesión"
+            onClick={handleToggleSeasonal}
+            disabled={savingSeasonal}
+            className={`relative shrink-0 inline-flex h-7 w-12 items-center rounded-full transition-colors disabled:opacity-50 ${seasonal ? 'bg-purple-600' : 'bg-gray-300'}`}
+          >
+            <span className={`inline-block h-5 w-5 rounded-full bg-white shadow transition-transform ${seasonal ? 'translate-x-6' : 'translate-x-1'}`} />
+          </button>
+        )}
+      </div>
+
       {error && (
         <div className="bg-red-50 border border-red-200 text-red-700 text-sm rounded-lg px-4 py-3 mb-4">{error}</div>
       )}
@@ -187,6 +268,12 @@ export default function Maintenance() {
                   onChange={(e) => setNewEndAt(e.target.value)}
                 />
                 <button className="btn-primary whitespace-nowrap" disabled={saving}>Prolongar</button>
+              </div>
+              <div className="pt-2">
+                <button type="button" className="btn-secondary text-red-600" onClick={handleFinish} disabled={saving}>
+                  Terminar ahora
+                </button>
+                <p className="text-xs text-gray-500 mt-1">Úsalo si el mantenimiento acabó antes de lo previsto.</p>
               </div>
             </form>
           ) : (

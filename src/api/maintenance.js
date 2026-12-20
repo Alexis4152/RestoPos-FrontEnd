@@ -32,6 +32,13 @@ export const scheduleMaintenanceWindow = (data) => api.post('/admin/maintenance-
 export const extendMaintenanceWindow = (id, endAt) => api.put(`/admin/maintenance-windows/${id}/extend`, { endAt })
 
 /**
+ * Termina YA una ventana en curso (su hora de fin pasa a ser este momento).
+ * @param {number} id
+ * @returns {Promise} Respuesta de axios con la ventana ya cerrada.
+ */
+export const finishMaintenanceWindow = (id) => api.put(`/admin/maintenance-windows/${id}/finish`)
+
+/**
  * Cancela una ventana que todavía no empieza (corrige una programada por error).
  * @param {number} id
  * @returns {Promise} Respuesta de axios confirmando la cancelación.
