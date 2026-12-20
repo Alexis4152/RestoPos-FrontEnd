@@ -39,7 +39,7 @@ export default function ForgotPassword() {
   }
 
   return (
-    <AuthLayout titulo="¿Olvidaste tu contraseña?" subtitulo="Escribe tu correo y te mandamos un enlace para elegir una nueva.">
+    <AuthLayout antetitulo="RECUPERA TU ACCESO" titulo="¿Olvidaste tu contraseña?" subtitulo="Escribe tu correo y te mandamos un enlace para elegir una nueva.">
       {sent ? (
         <div className="space-y-4">
           <AuthAviso tipo="ok">{message}</AuthAviso>

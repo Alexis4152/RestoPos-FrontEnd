@@ -1,8 +1,9 @@
 import { useState, useEffect } from 'react'
 import { useNavigate, Link, Navigate, useLocation } from 'react-router-dom'
 import { getPublicMaintenanceWindow } from '../api/maintenance'
-import { scheduledMaintenanceMessage } from '../utils/maintenanceMessages'
 import MaintenanceScreen from '../components/MaintenanceScreen'
+import MaintenanceNotice from '../components/login/MaintenanceNotice'
+import useLoginTheme from '../components/login/useLoginTheme'
 import { useAuth } from '../context/AuthContext'
 import { applyDefaultBrand } from '../utils/theme'
 import { landingPath, esSoloRepartidor } from '../config/sections'
@@ -24,6 +25,8 @@ const MAINTENANCE_POLL_MS = 60000
 export default function Login() {
   const { login, user, loading: authLoading } = useAuth()
   const navigate = useNavigate()
+  // Tema del mes (o sin adornos): el aviso de mantenimiento programado toma su color.
+  const theme = useLoginTheme()
   const [form, setForm] = useState({ email: '', password: '' })
   // Aviso de por qué se cerró la sesión (ej. tienda desactivada), una sola vez.
   const [error, setError] = useState(() => {
@@ -95,7 +98,7 @@ export default function Login() {
 
   if (showMaintenanceScreen) {
     return (
-      <AuthLayout>
+      <AuthLayout antetitulo={false}>
         <MaintenanceScreen endAt={maintenanceWindow.endAt} />
       </AuthLayout>
     )
@@ -107,9 +110,7 @@ export default function Login() {
         {/* Solo el aviso de una ventana próxima. En curso, quien ve este formulario es el super
             admin con su enlace (/login?admin): a él no se le muestra leyenda. */}
         {maintenanceWindow && !maintenanceActive && (
-          <div role="status" className="rounded-xl text-sm px-3.5 py-3 border bg-amber-50 border-amber-200 text-amber-900">
-            {scheduledMaintenanceMessage(maintenanceWindow.startAt, maintenanceWindow.endAt)}
-          </div>
+          <MaintenanceNotice maintenance={maintenanceWindow} active={false} theme={theme} />
         )}
         {error && <AuthAviso>{error}</AuthAviso>}
 
@@ -121,7 +122,7 @@ export default function Login() {
         <div className="space-y-1.5">
           <div className="flex items-baseline justify-between">
             <label htmlFor="login-pass" className="block text-sm font-bold text-gray-900">Contraseña</label>
-            <Link to="/forgot-password" className="text-[13px] font-bold text-purple-700 hover:underline">¿La olvidaste?</Link>
+            <Link to="/forgot-password" className="text-[13px] font-bold text-[#155dea] hover:underline">¿La olvidaste?</Link>
           </div>
           <PasswordInput id="login-pass" autoComplete="current-password" className={authInput} placeholder="Tu contraseña"
             value={form.password} onChange={(e) => { setForm({ ...form, password: e.target.value }); setError('') }} />

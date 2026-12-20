@@ -109,3 +109,107 @@ html.dark .recharts-cartesian-axis-tick-value { fill: #A29F98; }
     background-color: rgb(var(--brand-600) / 0.8);
   }
 }
+
+/* ── Pantallas de acceso: carta de restaurante con tema de temporada (AuthLayout, components/login/*) ── */
+.carta-fondo { position: relative; min-height: 100vh; display: flex; flex-direction: column; overflow: hidden; background: #0b1530; color: #e2e8f0; }
+.carta-brillo { position: absolute; width: 1100px; height: 1100px; left: 50%; top: 45%; margin: -550px 0 0 -550px; border-radius: 50%; pointer-events: none; }
+.carta-serif { font-family: 'Fraunces', Georgia, 'Times New Roman', serif; }
+.carta-antetitulo { font-size: 12px; font-weight: 700; letter-spacing: .3em; }
+.carta-libro {
+  position: relative; width: 100%; max-width: 1060px; display: flex; flex-wrap: wrap; border-radius: 14px; overflow: hidden;
+  box-shadow: 0 50px 90px -40px rgba(0, 0, 0, .9), 0 0 0 10px #13224a, 0 0 0 11px rgba(147, 164, 195, .25);
+}
+.carta-pagina { position: relative; box-sizing: border-box; color: #0b1530; }
+.carta-pagina-izq {
+  flex: 1 1 460px; display: flex; flex-direction: column; padding: 34px 48px 30px;
+  background: linear-gradient(270deg, rgba(60, 40, 10, .10), rgba(60, 40, 10, 0) 46px), #f7f3ea;
+}
+.carta-pagina-der {
+  flex: 1 1 400px; display: flex; align-items: center; padding: 40px 52px;
+  background: linear-gradient(90deg, rgba(60, 40, 10, .12), rgba(60, 40, 10, 0) 56px), #fbf8f1;
+}
+/* En celular: el formulario primero y la carta debajo. */
+@media (max-width: 899px) {
+  .carta-pagina-der { order: -1; }
+  .carta-pagina-izq, .carta-pagina-der { padding: 28px 22px; }
+}
+/* Listón separador de página, en el color del mes (--liston). */
+.carta-liston {
+  position: absolute; top: 0; right: 22px; width: 30px; height: 168px; z-index: 2;
+  display: flex; align-items: flex-end; justify-content: center; padding-bottom: 34px; box-sizing: border-box;
+  background: linear-gradient(90deg, rgba(0, 0, 0, .18), rgba(255, 255, 255, .12) 45%, rgba(0, 0, 0, .12)), var(--liston);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 86%, 0 100%);
+  transform-origin: top center; animation: carta-liston 6s ease-in-out infinite alternate;
+}
+@keyframes carta-liston { from { transform: rotate(-1.5deg); } to { transform: rotate(1.5deg); } }
+.carta-esquina {
+  position: absolute; right: 0; bottom: 0; width: 46px; height: 46px; border-top-left-radius: 6px;
+  background: linear-gradient(135deg, #e7dfcc 0 50%, #13224a 50%); box-shadow: -3px -3px 6px rgba(11, 21, 48, .12);
+}
+.carta-tab {
+  padding: 0 0 10px; margin-bottom: -1px; border: 0; border-bottom: 2px solid transparent; background: transparent;
+  font-family: 'Fraunces', Georgia, serif; font-size: 17px; font-weight: 700; color: #8a7f69; cursor: pointer;
+  transition: color .15s, border-color .15s;
+}
+.carta-tab[aria-selected='true'] { color: #0b1530; border-bottom-color: #155dea; }
+.carta-tab:focus-visible, .carta-pausa:focus-visible { outline: 2px solid #155dea; outline-offset: 3px; border-radius: 6px; }
+.carta-pausa {
+  margin: 0 0 8px auto; width: 32px; height: 32px; flex: none; border-radius: 50%; border: 1px solid #d6cfbf; background: transparent;
+  color: #6b5f48; cursor: pointer; display: flex; align-items: center; justify-content: center;
+}
+.carta-puntos { flex: 1; border-bottom: 2px dotted #c4b89e; transition: border-color .2s; }
+.carta-platillo:hover .carta-puntos { border-color: #155dea; }
+.carta-input {
+  width: 100%; box-sizing: border-box; min-height: 48px; padding: 0 14px; border: 1px solid #d6cfbf; border-radius: 10px;
+  font: inherit; font-size: 15px; color: #0b1530; background: #fff; outline: none; transition: border-color .15s, box-shadow .15s;
+}
+.carta-input:focus { border-color: #155dea; box-shadow: 0 0 0 3px rgba(21, 93, 234, .2); }
+.carta-input::placeholder { color: #8a8f9c; }
+.carta-boton {
+  width: 100%; min-height: 52px; border: 0; border-radius: 12px; background: #155dea; color: #fff;
+  font-size: 16px; font-weight: 800; cursor: pointer; transition: background .15s;
+}
+.carta-boton:hover:not(:disabled) { background: #0f4fd0; }
+.carta-boton:disabled { opacity: .7; cursor: not-allowed; }
+.carta-abre { animation: carta-abre .9s cubic-bezier(.2, .8, .2, 1); }
+@keyframes carta-abre { from { transform: perspective(1600px) rotateX(10deg) translateY(18px); opacity: .4; } to { transform: none; opacity: 1; } }
+.carta-hoja { transform-origin: left center; animation: carta-hoja .55s cubic-bezier(.2, .8, .2, 1); }
+@keyframes carta-hoja { from { transform: perspective(1200px) rotateY(-14deg); opacity: 0; } to { transform: none; opacity: 1; } }
+.carta-sello { display: inline-block; padding: 8px 16px; border: 3px double #b91c1c; border-radius: 8px; color: #b91c1c; font-weight: 800; font-size: 15px; letter-spacing: .22em; transform: rotate(-9deg); animation: carta-sello .5s cubic-bezier(.3, 1.5, .5, 1) both; }
+@keyframes carta-sello { from { transform: scale(1.6) rotate(-14deg); opacity: 0; } to { transform: rotate(-9deg); opacity: 1; } }
+
+/* Adornos del tema del mes (components/login/SeasonalDecor), los mismos de Demo PV. */
+.login-fall { animation: login-fall linear infinite; }
+@keyframes login-fall { from { transform: translate(0, -110vh); } to { transform: translate(28px, 110vh); } }
+.login-swing { transform-origin: top center; animation: login-swing 5s ease-in-out infinite alternate; }
+@keyframes login-swing { from { transform: rotate(-4deg); } to { transform: rotate(4deg); } }
+/* Papel picado: picos abajo y perforado. */
+.login-flag {
+  clip-path: polygon(0 0, 100% 0, 100% 84%, 90% 100%, 80% 84%, 70% 100%, 60% 84%, 50% 100%, 40% 84%, 30% 100%, 20% 84%, 10% 100%, 0 84%);
+  -webkit-mask: radial-gradient(circle, #0000 3px, #000 3.6px) 0 0 / 13px 13px;
+  mask: radial-gradient(circle, #0000 3px, #000 3.6px) 0 0 / 13px 13px;
+}
+/* Los adornos colgantes taparían la carta en un celular. */
+@media (max-width: 767px) { .login-hangers { display: none; } }
+/* Punto que parpadea en el aviso de mantenimiento "en curso". */
+.login-live { animation: login-live 1.6s ease-in-out infinite; }
+@keyframes login-live { 0%, 100% { opacity: 1; } 50% { opacity: .25; } }
+
+/* Ilustración del mes servida en plato (ver `SeasonalPlate`): flota apenas. */
+.carta-plato {
+  flex: none; width: 128px; height: 128px; border-radius: 50%; background: #fff;
+  display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 0 0 1px #e2d9c6, 0 14px 26px -14px rgba(11, 21, 48, .55);
+  animation: carta-plato 7s ease-in-out infinite alternate;
+}
+.carta-plato-fondo {
+  width: 108px; height: 108px; border-radius: 50%; background: #0b1530; overflow: hidden;
+  display: flex; align-items: center; justify-content: center;
+}
+@keyframes carta-plato { from { transform: translateY(0); } to { transform: translateY(-6px); } }
+/* En un celular angosto el plato le quitaría espacio al título. */
+@media (max-width: 399px) { .carta-plato { display: none; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .carta-liston, .carta-abre, .carta-hoja, .carta-sello, .carta-plato, .login-fall, .login-swing, .login-live { animation: none; }
+}

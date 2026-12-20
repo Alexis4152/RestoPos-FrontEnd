@@ -54,7 +54,9 @@ export function useModo() {
   return { modo: actual, oscuro: actual === 'dark' || (actual === 'system' && sis), setModo }
 }
 
-const esPublica = (path) => path.startsWith('/sitio/')
+// Pantallas de acceso (AuthLayout): la carta es un diseño fijo, siempre en claro.
+const PANTALLAS_DE_ACCESO = ['/login', '/forgot-password', '/reset-password', '/change-password', '/accept-legal-terms']
+const esPublica = (path) => path.startsWith('/sitio/') || PANTALLAS_DE_ACCESO.includes(path)
 
 // La página web la puede "prestar" al modo del dispositivo (p. ej. cuando entra un repartidor).
 let publicaConModo = false

@@ -75,9 +75,9 @@ export default function ResetPassword() {
 
   const subtitulo = tokenStatus === 'valid' && !success ? 'Elige tu nueva contraseña (mínimo 6 caracteres).' : undefined
   return (
-    <AuthLayout titulo="Restablecer contraseña" subtitulo={subtitulo}>
+    <AuthLayout antetitulo="RECUPERA TU ACCESO" titulo="Restablecer contraseña" subtitulo={subtitulo}>
       {tokenStatus === 'checking' ? (
-        <p className="text-sm text-gray-600">Revisando el enlace...</p>
+        <p role="status" className="text-sm text-gray-600">Revisando el enlace...</p>
       ) : tokenStatus !== 'valid' ? (
         <div className="space-y-4">
           <AuthAviso>{tokenStatus}</AuthAviso>
