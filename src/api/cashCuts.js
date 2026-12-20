@@ -122,6 +122,32 @@ export const uploadCashReceipt = (file) => {
   return api.post('/cash-cuts/receipts', form, { headers: { 'Content-Type': 'multipart/form-data' } })
 }
 
+/**
+ * Descarga el Excel del reporte de fin de día en el que va un corte (el mismo del correo).
+ * Va por axios para que viaje el token de sesión. Solo SUPER_ADMIN y SUPERVISOR.
+ * @param {number} cutId
+ */
+export function downloadDayReportExcel(cutId) {
+  return api.get(`/cash-cuts/${cutId}/day-report.xlsx`, { responseType: 'blob' }).then((res) => {
+    const disposition = res.headers['content-disposition'] ?? ''
+    const fileName = /filename="([^"]+)"/.exec(disposition)?.[1] ?? `fin-de-dia-corte-${cutId}.xlsx`
+    const url = URL.createObjectURL(res.data)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = fileName
+    a.click()
+    setTimeout(() => URL.revokeObjectURL(url), 1000)
+  })
+}
+
+/**
+ * Reenvía por correo el reporte de fin de día en el que va un corte, a todos los
+ * destinatarios de la tienda.
+ * @param {number} cutId
+ * @returns {Promise} Respuesta con el reporte (`status`: SENT | PENDING | FAILED) y un mensaje.
+ */
+export const resendDayReport = (cutId) => api.post(`/cash-cuts/${cutId}/day-report/resend`)
+
 /** Horario global del cierre automático de cortes ({ closeHour, closeMinute, enabled }). Solo SUPER_ADMIN. */
 export const getCashCutSchedule = () => api.get('/cash-cuts/schedule')
 

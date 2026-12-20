@@ -17,7 +17,7 @@ const ACCIONES = {
   DEVOLVER_PAGO: ['Cuentas y pagos', 'Devolvió dinero'], VERIFICAR_TRANSFERENCIA: ['Cuentas y pagos', 'Verificó una transferencia'],
   CORREGIR_METODO_PAGO: ['Cuentas y pagos', 'Corrigió el método de pago'],
   // Caja
-  ABRIR_CORTE: ['Caja', 'Abrió su corte'], CERRAR_CORTE: ['Caja', 'Cerró su corte'], CORTE_FIN_DE_DIA: ['Caja', 'Corte de fin de día'],
+  ABRIR_CORTE: ['Caja', 'Abrió su corte'], CERRAR_CORTE: ['Caja', 'Cerró su corte'], CORTE_FIN_DE_DIA: ['Caja', 'Corte de fin de día'], REENVIAR_FIN_DE_DIA: ['Caja', 'Reenvió el reporte de fin de día'],
   FORZAR_CIERRE_CORTE: ['Caja', 'Forzó el cierre de un corte'], RESOLVER_DIFERENCIA_CORTE: ['Caja', 'Resolvió una diferencia de corte'],
   MOVIMIENTO_EFECTIVO: ['Caja', 'Entrada o salida de efectivo'], MOVIMIENTO_EFECTIVO_CAJA_CERRADA: ['Caja', 'Movimiento en caja cerrada'],
   CAJA_CREADA: ['Caja', 'Creó una caja'], CAJA_EDITADA: ['Caja', 'Editó una caja'], CAJA_DIA_REABIERTO: ['Caja', 'Reabrió el día de una caja'],
