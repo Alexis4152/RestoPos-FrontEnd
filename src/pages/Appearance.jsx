@@ -9,8 +9,8 @@ import { MODOS, useModo } from '../utils/themeMode'
  * (`primaryColor`) que se usa en botones, menú activo y el fondo del sidebar para todos
  * los usuarios de esa tienda.
  *
- * Acceso: solo tiene sentido para usuarios `ADMIN` con tienda propia (no aplica a
- * `SUPER_ADMIN`, que no pertenece a ninguna tienda y siempre ve el azul "Nexora" fijo).
+ * Acceso: el ADMIN de la tienda, o un SUPER_ADMIN/SUPERVISOR dentro de ella (todos ven el
+ * color de la tienda en la que están; sin tienda elegida, el azul "Nexora").
  * La visibilidad de la ruta ya se controla a nivel de `PrivateRoute`/menú; este componente
  * no vuelve a chequear el rol.
  *

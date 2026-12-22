@@ -5,21 +5,20 @@ import { applyDefaultBrand, applyTiendaBrand } from '../utils/theme'
 
 const AuthContext = createContext(null)
 
-// SUPER_ADMIN no pertenece a ninguna tienda → siempre azul Nexora fijo.
-// El resto sigue el color que su tienda haya elegido (o Nexora si no eligió ninguno).
+// Cada quien ve el color de la tienda en la que está (o Nexora si no eligió ninguno).
 /**
  * Decide y aplica el color de marca (branding/theming) que corresponde al usuario dado.
  *
- * Los usuarios `SUPER_ADMIN` (que no pertenecen a ninguna tienda) y cualquier usuario
- * sin `tienda.primaryColor` definido siempre ven el azul fijo "Nexora" por defecto.
- * El resto de usuarios ve el color elegido por el administrador de su tienda
- * (pantalla de Apariencia). Es una función interna, no se expone en el contexto.
+ * Quien no tiene tienda (un SUPER_ADMIN/SUPERVISOR antes de elegir una) o cuya tienda no
+ * tiene `primaryColor` ve el azul fijo "Nexora". Todos los demás, incluido el SUPER_ADMIN
+ * dentro de una tienda, ven el color elegido para esa tienda (pantalla de Apariencia). Es una función interna, no se expone en el contexto.
  *
  * @param {object|null} userData - Usuario en sesión (o `null` si no hay ninguno).
  * @returns {void}
  */
 function applyBrandFor(userData) {
-  if (!userData || userData.role === 'SUPER_ADMIN' || !userData.tienda?.primaryColor) {
+  // También el SUPER_ADMIN: dentro de una tienda ve su color (sin tienda elegida, azul Nexora).
+  if (!userData || !userData.tienda?.primaryColor) {
     applyDefaultBrand()
   } else {
     applyTiendaBrand(userData.tienda.primaryColor)
